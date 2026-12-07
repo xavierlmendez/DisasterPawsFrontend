@@ -12,6 +12,12 @@ export default function LandingPage() {
             with an interface that supports field responders and human-in-the-loop decision making.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/report/lost" className="rounded-lg bg-blue-600 px-5 py-3 text-base font-semibold text-white hover:bg-blue-500">
+              Report a lost pet
+            </Link>
+            <Link href="/report/found" className="rounded-lg bg-blue-600 px-5 py-3 text-base font-semibold text-white hover:bg-blue-500">
+              Report a found pet
+            </Link>
             <Link href="/login" className="rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-500">
               Get Started
             </Link>
