@@ -1,0 +1,203 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { listMatchSuggestions } from '@/lib/api/match-suggestions';
+import type { MatchSuggestion } from '@/lib/types/match-suggestion';
+import { Field, inputClass } from '@/components/report/Field';
+import { isWaiting } from './outcomes';
+import { SuggestionCard } from './SuggestionCard';
+
+type Load = { state: 'loading' } | { state: 'ok'; suggestions: MatchSuggestion[] } | { state: 'failed' };
+
+const NAME_KEY = 'disasterpaws.coordinatorName';
+const NAME_HINT = 'It is recorded with every decision you make.';
+
+function readStoredName(): string {
+  try {
+    return window.sessionStorage.getItem(NAME_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function storeName(name: string) {
+  try {
+    if (name) window.sessionStorage.setItem(NAME_KEY, name);
+    else window.sessionStorage.removeItem(NAME_KEY);
+  } catch {
+    // Storage can be unavailable (private browsing); the name still lasts for this page.
+  }
+}
+
+/** Newest decision first; suggestions without one fall back to when they were made. */
+function decidedAt(s: MatchSuggestion): number {
+  const time = new Date(s.latestDecision?.createdAt ?? s.createdAt).getTime();
+  return Number.isNaN(time) ? 0 : time;
+}
+
+/**
+ * The coordinator's queue: "Your name", then the suggestions waiting for a decision and the ones decided.
+ * Both lists come from one `status=all` request, split here.
+ */
+export function MatchQueue() {
+  const [name, setName] = useState('');
+  const [load, setLoad] = useState<Load>({ state: 'loading' });
+  const [reloading, setReloading] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  // Lets fetchSuggestions see the current list without depending on it.
+  const loadRef = useRef<Load>(load);
+  useEffect(() => {
+    loadRef.current = load;
+  }, [load]);
+
+  useEffect(() => {
+    // sessionStorage only exists in the browser; the page itself is rendered ahead of time.
+    setName(readStoredName());
+  }, []);
+
+  /** Loads both lists. Once they have loaded, a reload keeps the cards on screen (and what is typed in them). */
+  const fetchSuggestions = useCallback(async () => {
+    const keepShowing = loadRef.current.state === 'ok';
+    if (keepShowing) setReloading(true);
+    else setLoad({ state: 'loading' });
+    const result = await listMatchSuggestions('all');
+    setReloading(false);
+    if (result.type === 'ok') {
+      setLoad({ state: 'ok', suggestions: result.data });
+      return;
+    }
+    if (keepShowing) setNotice('We could not reload the lists. Check your connection, then try again.');
+    else setLoad({ state: 'failed' });
+  }, []);
+
+  useEffect(() => {
+    void fetchSuggestions();
+  }, [fetchSuggestions]);
+
+  const handleGone = useCallback(
+    (id: string) => {
+      setNotice('This match suggestion no longer exists. It has been taken off the list.');
+      setLoad((l) => (l.state === 'ok' ? { ...l, suggestions: l.suggestions.filter((s) => s.id !== id) } : l));
+      void fetchSuggestions();
+    },
+    [fetchSuggestions],
+  );
+
+  const coordinator = name.trim();
+  const suggestions = load.state === 'ok' ? load.suggestions : [];
+  const waiting = suggestions.filter((s) => isWaiting(s.status));
+  const decided = suggestions.filter((s) => !isWaiting(s.status)).sort((a, b) => decidedAt(b) - decidedAt(a));
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="rounded-2xl border border-blue-200 bg-white p-4 shadow-sm sm:p-6">
+        <Field id="coordinator-name" label="Your name" hint={NAME_HINT}>
+          <input
+            id="coordinator-name"
+            type="text"
+            value={name}
+            placeholder="Abby"
+            autoComplete="name"
+            aria-describedby="coordinator-name-hint"
+            onChange={(e) => {
+              setName(e.target.value);
+              storeName(e.target.value.trim());
+            }}
+            className={`${inputClass} sm:max-w-sm`}
+          />
+        </Field>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <div aria-live="polite" className="flex flex-col gap-2">
+          {load.state === 'loading' ? <p className="text-base text-slate-700">Loading match suggestions…</p> : null}
+          {load.state === 'failed' ? (
+            <div className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
+              <p className="text-base text-slate-800">
+                We could not load the match suggestions. Check your connection, then try again.
+              </p>
+              <button
+                type="button"
+                onClick={() => void fetchSuggestions()}
+                className="min-h-11 self-start rounded-lg border border-slate-300 bg-white px-4 text-base font-medium text-slate-900 hover:bg-slate-50"
+              >
+                Try again
+              </button>
+            </div>
+          ) : null}
+          {notice ? (
+            <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-base text-slate-800">{notice}</p>
+          ) : null}
+          {reloading ? <p className="text-base text-slate-700">Reloading the lists…</p> : null}
+        </div>
+        {load.state === 'ok' ? (
+          <button
+            id="reload-lists"
+            type="button"
+            disabled={reloading}
+            onClick={() => {
+              setNotice(null);
+              void fetchSuggestions();
+            }}
+            className="min-h-11 self-start rounded-lg border border-slate-300 bg-white px-4 text-base font-medium text-slate-900 hover:bg-slate-50 disabled:cursor-wait disabled:text-slate-400"
+          >
+            Reload lists
+          </button>
+        ) : null}
+      </div>
+
+      <SuggestionList
+        id="waiting"
+        title="Waiting"
+        load={load}
+        suggestions={waiting}
+        empty="No match suggestions are waiting."
+        coordinator={coordinator}
+        onGone={handleGone}
+      />
+      <SuggestionList
+        id="decided"
+        title="Decided"
+        load={load}
+        suggestions={decided}
+        empty="No match suggestions have been decided yet."
+        coordinator={coordinator}
+        onGone={handleGone}
+      />
+    </div>
+  );
+}
+
+type ListProps = {
+  id: string;
+  title: string;
+  load: Load;
+  suggestions: MatchSuggestion[];
+  empty: string;
+  coordinator: string;
+  onGone: (id: string) => void;
+};
+
+/** One headed list. Loading and could-not-load are shown once, above both lists. */
+function SuggestionList({ id, title, load, suggestions, empty, coordinator, onGone }: ListProps) {
+  const headingId = `${id}-heading`;
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-4">
+      <h2 id={headingId} className="text-xl font-bold tracking-tight">
+        {load.state === 'ok' ? `${title} (${suggestions.length})` : title}
+      </h2>
+      {load.state === 'loading' ? <p className="text-base text-slate-700">Loading…</p> : null}
+      {load.state === 'failed' ? <p className="text-base text-slate-700">This list could not be loaded.</p> : null}
+      {load.state === 'ok' && suggestions.length === 0 ? <p className="text-base text-slate-700">{empty}</p> : null}
+      {suggestions.length > 0 ? (
+        <ul className="flex flex-col gap-4">
+          {suggestions.map((s) => (
+            <li key={s.id}>
+              <SuggestionCard suggestion={s} coordinator={coordinator} onGone={onGone} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
