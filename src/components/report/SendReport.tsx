@@ -13,26 +13,31 @@ export function SendReport({ sendState, hasErrors, formIssues }: Props) {
     <div className="flex flex-col gap-3">
       <div aria-live="polite" className="flex flex-col gap-2">
         {sendState === 'network_error' ? (
-          <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-base text-red-800">
+          <p className="rounded-lg border border-danger bg-danger-tint p-3 text-base text-danger">
+            <span aria-hidden="true">⚠︎ </span>
             Your report did not send. Everything you typed is still here. Check your signal, then tap Send report
             again.
           </p>
         ) : null}
         {hasErrors && sendState !== 'network_error' ? (
-          <p className="text-base font-medium text-red-700">Some answers need a change. They are marked above.</p>
+          <p className="text-base font-medium text-danger">
+            <span aria-hidden="true">⚠︎ </span>
+            Some answers need a change. They are marked above.
+          </p>
         ) : null}
         {formIssues.map((message) => (
-          <p key={message} className="text-base text-red-700">
+          <p key={message} className="text-base text-danger">
+            <span aria-hidden="true">⚠︎ </span>
             {message}
           </p>
         ))}
-        {sending ? <p className="text-base text-slate-700">Sending your report…</p> : null}
+        {sending ? <p className="text-base text-muted">Sending your report…</p> : null}
       </div>
       <button
         type="submit"
         disabled={sending}
         aria-busy={sending}
-        className="min-h-12 w-full rounded-lg bg-blue-600 px-5 text-base font-semibold text-white hover:bg-blue-500 disabled:cursor-wait disabled:bg-blue-400"
+        className="min-h-12 w-full rounded-lg bg-primary px-5 text-base font-semibold text-on-primary hover:bg-primary-hover disabled:cursor-wait disabled:opacity-50"
       >
         {sending ? 'Sending…' : 'Send report'}
       </button>

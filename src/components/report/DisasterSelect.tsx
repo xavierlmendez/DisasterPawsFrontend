@@ -14,15 +14,16 @@ export function DisasterSelect({ list, value, error, onChange, onRetry }: Props)
   return (
     <Field id="disaster" label="Which disaster are you in?" error={error}>
       {list.state === 'failed' ? (
-        <div id="disaster-hint" className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
-          <p className="text-sm text-slate-800">
+        <div id="disaster-hint" className="flex flex-col gap-2 rounded-lg border border-warning bg-warning-tint p-3">
+          <p className="text-sm text-warning">
+            <span aria-hidden="true">! </span>
             We could not load the list of disasters. Check your signal, then try again. You can keep filling in the
             rest of the form.
           </p>
           <button
             type="button"
             onClick={onRetry}
-            className="min-h-11 self-start rounded-lg border border-slate-300 bg-white px-4 text-base font-medium text-slate-900 hover:bg-slate-50"
+            className="min-h-11 self-start rounded-lg border border-control bg-surface px-4 text-base font-medium text-ink hover:bg-bg"
           >
             Try again
           </button>
@@ -37,7 +38,7 @@ export function DisasterSelect({ list, value, error, onChange, onRetry }: Props)
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy('disaster', list.state === 'failed', error)}
-        className={`${inputClass} disabled:bg-slate-100 disabled:text-slate-500`}
+        className={`${inputClass} disabled:bg-bg disabled:text-muted`}
       >
         {list.state === 'loading' ? <option value="">Loading disasters…</option> : null}
         {list.state === 'failed' ? <option value="">Not loaded</option> : null}
@@ -55,7 +56,7 @@ export function DisasterSelect({ list, value, error, onChange, onRetry }: Props)
         ) : null}
       </select>
       {list.state === 'ready' && list.disasters.length === 0 ? (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-muted">
           There are no open disasters right now, so a report cannot be filed yet. Please try again later.
         </p>
       ) : null}

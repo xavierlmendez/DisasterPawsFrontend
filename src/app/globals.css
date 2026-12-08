@@ -1,26 +1,59 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * The palette. Every colour in the app comes from these role tokens; see docs/PALETTE.md.
+ * `--color-*: initial` removes Tailwind's stock colours, so only these utilities exist
+ * (bg-primary, text-ink, border-control, ring-primary, ...). Change a value here to change it everywhere.
+ */
+@theme {
+  --color-*: initial;
+
+  /* Page and text */
+  --color-bg: #F2F6EF;
+  --color-surface: #FFFFFF;
+  --color-ink: #16302A;
+  --color-muted: #4A615A;
+
+  /* The one action colour: buttons, links, focus ring, selected state */
+  --color-primary: #0C6A66;
+  --color-primary-hover: #0A5753;
+  --color-on-primary: #FFFFFF;
+  --color-primary-tint: #D3ECE8;
+
+  /* Decoration only; never in forms, never for text */
+  --color-accent: #F4A58A;
+  --color-accent-ink: #8A3F22;
+
+  /* Borders: line is decoration (below 3:1 on purpose); control keeps 3:1 against surface and bg */
+  --color-line: #C3D2CB;
+  --color-control: #6E857E;
+
+  /* Status: the dark colour for text and borders, the tint for the box behind it */
+  --color-success: #1B6E3C;
+  --color-success-tint: #E3F4E8;
+  --color-warning: #8A5300;
+  --color-warning-tint: #FFF1D1;
+  --color-danger: #B3261E;
+  --color-danger-tint: #FDE8E6;
+  --color-info: #1F5FA8;
+  --color-info-tint: #E4EFFB;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  /* Keyboard focus on buttons and links: a 2px ring in the action colour. Inputs draw their own ring. */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--color-bg);
+  color: var(--color-ink);
   font-family: Arial, Helvetica, sans-serif;
 }

@@ -12,8 +12,8 @@ export function ContactFields({ values, errors, onChange }: Props) {
   const contactError = errors.contact;
   return (
     <fieldset className="flex flex-col gap-4" aria-describedby="contact-hint">
-      <legend className="text-lg font-semibold text-slate-900">How can we reach you?</legend>
-      <p id="contact-hint" className="mt-1 text-sm text-slate-600">
+      <legend className="text-lg font-semibold text-ink">How can we reach you?</legend>
+      <p id="contact-hint" className="mt-1 text-sm text-muted">
         Give a phone number, an email, or both. We need at least one. We store your contact details and never show
         them on your report.
       </p>

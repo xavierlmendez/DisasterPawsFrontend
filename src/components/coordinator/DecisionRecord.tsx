@@ -36,31 +36,31 @@ export function DecisionRecord({ suggestionId, load, onRetry }: Props) {
         Record
       </h4>
       <div aria-live="polite">
-        {load.state === 'loading' ? <p className="text-sm text-slate-700">Loading the record…</p> : null}
+        {load.state === 'loading' ? <p className="text-sm text-muted">Loading the record…</p> : null}
         {load.state === 'failed' ? (
-          <div className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
-            <p className="text-sm text-slate-800">
+          <div className="flex flex-col gap-2 rounded-lg border border-warning bg-warning-tint p-3">
+            <p className="text-sm text-warning">
               We could not load the record. The decision above is saved. Check your connection, then try again.
             </p>
             <button
               type="button"
               onClick={onRetry}
-              className="min-h-11 self-start rounded-lg border border-slate-300 bg-white px-4 text-base font-medium text-slate-900 hover:bg-slate-50"
+              className="min-h-11 self-start rounded-lg border border-control bg-surface px-4 text-base font-medium text-ink hover:bg-bg"
             >
               Try again
             </button>
           </div>
         ) : null}
         {load.state === 'ok' && load.audit.length === 0 ? (
-          <p className="text-sm text-slate-700">Nothing is recorded yet.</p>
+          <p className="text-sm text-muted">Nothing is recorded yet.</p>
         ) : null}
       </div>
       {load.state === 'ok' && load.audit.length > 0 ? (
-        <ol className="flex flex-col gap-2 border-l-2 border-slate-200 pl-3">
+        <ol className="flex flex-col gap-2 border-l-2 border-line pl-3">
           {load.audit.map((entry) => (
             <li key={entry.id} className="flex flex-col">
-              <span className="text-sm text-slate-900">{describeAuditEntry(entry)}</span>
-              <time dateTime={entry.at} className="text-xs text-slate-600">
+              <span className="text-sm text-ink">{describeAuditEntry(entry)}</span>
+              <time dateTime={entry.at} className="text-xs text-muted">
                 {formatDateTime(entry.at)}
               </time>
             </li>

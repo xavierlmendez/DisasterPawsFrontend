@@ -97,14 +97,14 @@ export function SuggestionCard({ suggestion: fromList, coordinator, onGone }: Pr
   return (
     <article
       aria-labelledby={headingId}
-      className="flex flex-col gap-4 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm sm:p-6"
+      className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 id={headingId} className="text-lg font-semibold">
           {suggestion.disaster.name}
-          <span className="font-normal text-slate-600">, {suggestion.disaster.region}</span>
+          <span className="font-normal text-muted">, {suggestion.disaster.region}</span>
         </h3>
-        <p className="text-sm text-slate-600">Match strength {strength}%</p>
+        <p className="text-sm text-muted">Match strength {strength}%</p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -139,8 +139,8 @@ export function SuggestionCard({ suggestion: fromList, coordinator, onGone }: Pr
           </h4>
           <ul className="flex flex-col gap-1.5">
             {suggestion.reasons.map((reason, i) => (
-              <li key={i} className="flex gap-2 text-base text-slate-900">
-                <span aria-hidden="true" className="font-semibold text-blue-600">
+              <li key={i} className="flex gap-2 text-base text-ink">
+                <span aria-hidden="true" className="font-semibold text-primary">
                   ✓
                 </span>
                 <span>{reason}</span>
@@ -152,7 +152,7 @@ export function SuggestionCard({ suggestion: fromList, coordinator, onGone }: Pr
 
       <div aria-live="polite">
         {notice ? (
-          <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-base text-slate-800">{notice}</p>
+          <p className="rounded-lg border border-warning bg-warning-tint p-3 text-base text-warning">{notice}</p>
         ) : null}
       </div>
 
@@ -179,12 +179,13 @@ function DecisionResult({ suggestion }: { suggestion: MatchSuggestion }) {
   const decision = suggestion.latestDecision;
   if (!decision) return null;
   const intro = suggestion.introduction;
+  // Approved is a success, more information needed is a warning, rejected is neutral.
   const tone =
     decision.outcome === 'APPROVED'
-      ? 'border-green-300 bg-green-50'
+      ? { box: 'border-success bg-success-tint', heading: 'text-success', symbol: '✓' }
       : decision.outcome === 'REJECTED'
-        ? 'border-slate-300 bg-slate-50'
-        : 'border-amber-300 bg-amber-50';
+        ? { box: 'border-line bg-bg', heading: 'text-ink', symbol: null }
+        : { box: 'border-warning bg-warning-tint', heading: 'text-warning', symbol: '!' };
 
   let consequence: string;
   if (decision.outcome === 'REJECTED') consequence = 'No introduction. Nobody was contacted.';
@@ -195,25 +196,26 @@ function DecisionResult({ suggestion }: { suggestion: MatchSuggestion }) {
   else consequence = 'Introduction created.';
 
   return (
-    <section aria-labelledby={`result-${suggestion.id}`} className={`flex flex-col gap-1 rounded-lg border p-3 ${tone}`}>
-      <h4 id={`result-${suggestion.id}`} tabIndex={-1} className="text-base font-semibold text-slate-900">
+    <section aria-labelledby={`result-${suggestion.id}`} className={`flex flex-col gap-1 rounded-lg border p-3 ${tone.box}`}>
+      <h4 id={`result-${suggestion.id}`} tabIndex={-1} className={`text-base font-semibold ${tone.heading}`}>
+        {tone.symbol ? <span aria-hidden="true">{tone.symbol} </span> : null}
         {resultHeading(decision.outcome, decision.coordinator)}
       </h4>
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-muted">
         <time dateTime={decision.createdAt}>{formatDateTime(decision.createdAt)}</time>
       </p>
       {decision.note ? (
-        <p className="whitespace-pre-wrap break-words text-base text-slate-900">
+        <p className="whitespace-pre-wrap break-words text-base text-ink">
           <span className="font-medium">Note: </span>
           {decision.note}
         </p>
       ) : null}
-      <p className="text-base text-slate-800">{consequence}</p>
+      <p className="text-base text-ink">{consequence}</p>
       {decision.outcome === 'APPROVED' && intro?.ownerNotifiedAt ? (
-        <p className="text-sm text-slate-700">The owner was told on {formatDateTime(intro.ownerNotifiedAt)}.</p>
+        <p className="text-sm text-muted">The owner was told on {formatDateTime(intro.ownerNotifiedAt)}.</p>
       ) : null}
       {decision.outcome === 'APPROVED' && intro?.holderNotifiedAt ? (
-        <p className="text-sm text-slate-700">The finder was told on {formatDateTime(intro.holderNotifiedAt)}.</p>
+        <p className="text-sm text-muted">The finder was told on {formatDateTime(intro.holderNotifiedAt)}.</p>
       ) : null}
     </section>
   );
@@ -221,13 +223,13 @@ function DecisionResult({ suggestion }: { suggestion: MatchSuggestion }) {
 
 function ReportPanel({ title, rows }: { title: string; rows: [string, string][] }) {
   return (
-    <section className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-      <h4 className="text-base font-semibold text-slate-900">{title}</h4>
+    <section className="flex flex-col gap-2 rounded-lg border border-line bg-bg p-3">
+      <h4 className="text-base font-semibold text-ink">{title}</h4>
       <dl className="flex flex-col gap-2">
         {rows.map(([term, detail]) => (
           <div key={term}>
-            <dt className="text-sm font-medium text-slate-600">{term}</dt>
-            <dd className="whitespace-pre-wrap break-words text-base text-slate-900">{detail}</dd>
+            <dt className="text-sm font-medium text-muted">{term}</dt>
+            <dd className="whitespace-pre-wrap break-words text-base text-ink">{detail}</dd>
           </div>
         ))}
       </dl>

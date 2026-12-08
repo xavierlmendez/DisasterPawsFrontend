@@ -258,7 +258,7 @@ export function ShelterIntakeForm() {
       <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight focus:outline-none">
         List animals at your shelter
       </h1>
-      <p className="mt-2 mb-6 text-base text-slate-700">
+      <p className="mt-2 mb-6 text-base text-muted">
         For shelters taking in several animals. Give the shelter&apos;s details once, add each animal, and send them
         together. Up to {MAX_ROWS} at a time. No account needed.
       </p>
@@ -295,9 +295,9 @@ export function ShelterIntakeForm() {
           const descriptionError = errors[rowPath(i, 'description')];
           const placeError = errors[rowPath(i, 'foundPlace')];
           return (
-            <div key={row.key} className="rounded-lg border border-slate-300 bg-white p-3">
+            <div key={row.key} className="rounded-lg border border-line bg-surface p-3">
               <fieldset className="flex flex-col gap-4">
-                <legend className="mb-1.5 text-lg font-semibold text-slate-900">Animal {i + 1}</legend>
+                <legend className="mb-1.5 text-lg font-semibold text-ink">Animal {i + 1}</legend>
 
                 <Field id={rowId(i, 'kind')} label="Kind of animal" error={kindError}>
                   <select
@@ -372,7 +372,7 @@ export function ShelterIntakeForm() {
                   <button
                     type="button"
                     onClick={() => removeRow(i)}
-                    className="min-h-11 self-start rounded-lg border border-slate-300 bg-white px-4 text-base font-medium text-slate-900 hover:bg-slate-50"
+                    className="min-h-11 self-start rounded-lg border border-control bg-surface px-4 text-base font-medium text-ink hover:bg-bg"
                   >
                     Remove animal {i + 1}
                   </button>
@@ -388,11 +388,11 @@ export function ShelterIntakeForm() {
             type="button"
             onClick={addRow}
             disabled={atCap}
-            className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-4 text-base font-medium text-slate-900 hover:bg-slate-50 disabled:bg-slate-100 disabled:text-slate-500"
+            className="min-h-11 w-full rounded-lg border border-control bg-surface px-4 text-base font-medium text-ink hover:bg-bg disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-surface"
           >
             Add another animal
           </button>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted">
             {values.rows.length === 1 ? '1 animal' : `${values.rows.length} animals`} so far.
             {atCap ? ` That is the most one send can take. Send these, then list the rest.` : ''}
           </p>
@@ -401,7 +401,7 @@ export function ShelterIntakeForm() {
         {problems.length > 0 ? (
           <div className="flex flex-col gap-2">
             {problems.map((message) => (
-              <p key={message} className="text-base text-red-700">
+              <p key={message} className="text-base text-danger">
                 {message}
               </p>
             ))}

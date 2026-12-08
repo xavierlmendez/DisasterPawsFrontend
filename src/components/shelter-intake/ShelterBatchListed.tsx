@@ -35,12 +35,12 @@ export function ShelterBatchListed({ shelterName, disasterName, animals, onListM
         <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight focus:outline-none">
           {count === 1 ? '1 animal is listed' : `${count} animals are listed`}
         </h1>
-        <p className="text-base text-slate-700">
+        <p className="text-base text-muted">
           {count === 1 ? 'One found report was' : `${count} found reports were`} filed for {shelterName}
           {disasterName ? ` in ${disasterName}` : ''}. A coordinator checks whether each animal may be someone&apos;s
           pet. You are contacted only after a coordinator approves.
         </p>
-        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-base text-slate-800">
+        <p className="rounded-lg border border-warning bg-warning-tint p-3 text-base text-warning">
           Please keep the animals safe. Do not hand any of them to anyone who contacts you outside this service.
         </p>
       </div>
@@ -52,16 +52,16 @@ export function ShelterBatchListed({ shelterName, disasterName, animals, onListM
         <ol className="flex flex-col gap-3">
           {animals.map((animal) => (
             <li key={animal.row}>
-              <p className="text-sm font-medium text-slate-600">
+              <p className="text-sm font-medium text-muted">
                 Animal {animal.row + 1}: {animalKindLabel(animal.kind)}
               </p>
-              <p className="whitespace-pre-wrap break-words text-base text-slate-900">{animal.description}</p>
+              <p className="whitespace-pre-wrap break-words text-base text-ink">{animal.description}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-muted">
         Your contact details are stored with each report. They are not shown on this page or to anyone looking at the
         reports.
       </p>
@@ -69,7 +69,7 @@ export function ShelterBatchListed({ shelterName, disasterName, animals, onListM
       <button
         type="button"
         onClick={onListMore}
-        className="min-h-12 w-full rounded-lg bg-blue-600 px-5 text-base font-semibold text-white hover:bg-blue-500"
+        className="min-h-12 w-full rounded-lg bg-primary px-5 text-base font-semibold text-on-primary hover:bg-primary-hover"
       >
         List more animals
       </button>
