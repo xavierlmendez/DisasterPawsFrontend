@@ -10,7 +10,7 @@ import { animalKindLabel } from '@/components/report/kinds';
 type Load = { state: 'loading' } | { state: 'ok'; report: LostReport } | { state: 'not_found' } | { state: 'failed' };
 
 const buttonClass =
-  'min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-base font-medium text-slate-900 hover:bg-slate-50';
+  'min-h-11 rounded-lg border border-control bg-surface px-4 text-base font-medium text-ink hover:bg-bg';
 
 export function FiledReport({ token }: { token: string }) {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
@@ -31,13 +31,13 @@ export function FiledReport({ token }: { token: string }) {
     return (
       <div className="flex flex-col gap-4">
         <h1 className="text-2xl font-bold tracking-tight">We could not find this report</h1>
-        <p className="text-base text-slate-700">
+        <p className="text-base text-muted">
           The link may be incomplete. Check that you copied all of it. If you have not filed a report yet, you can file
           one now.
         </p>
         <Link
           href="/report/lost"
-          className="flex min-h-12 items-center justify-center rounded-lg bg-blue-600 px-5 text-base font-semibold text-white hover:bg-blue-500"
+          className="flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-base font-semibold text-on-primary hover:bg-primary-hover"
         >
           Report a lost pet
         </Link>
@@ -52,7 +52,7 @@ export function FiledReport({ token }: { token: string }) {
           {load.state === 'ok' ? 'Your report is filed' : 'Your lost report'}
         </h1>
         {load.state === 'ok' ? (
-          <p className="mt-2 text-base text-slate-700">
+          <p className="mt-2 text-base text-muted">
             If a found animal may be yours, a coordinator checks it first. We contact you only after that.
           </p>
         ) : null}
@@ -64,10 +64,10 @@ export function FiledReport({ token }: { token: string }) {
         <h2 id="summary-heading" className="text-lg font-semibold">
           What you reported
         </h2>
-        {load.state === 'loading' ? <p className="text-base text-slate-700">Loading your report…</p> : null}
+        {load.state === 'loading' ? <p className="text-base text-muted">Loading your report…</p> : null}
         {load.state === 'failed' ? (
-          <div className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
-            <p className="text-base text-slate-800">
+          <div className="flex flex-col gap-2 rounded-lg border border-warning bg-warning-tint p-3">
+            <p className="text-base text-warning">
               We could not load your report right now. Check your signal, then try again. The link above still works.
             </p>
             <button type="button" onClick={() => void fetchReport()} className={`${buttonClass} self-start`}>
@@ -78,7 +78,7 @@ export function FiledReport({ token }: { token: string }) {
         {load.state === 'ok' ? <ReportSummary report={load.report} /> : null}
       </section>
 
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-muted">
         Your contact details are stored with the report. They are not shown on this page or to anyone looking at the
         report.
       </p>
@@ -105,11 +105,11 @@ function ReportLink({ token }: { token: string }) {
   }
 
   return (
-    <section aria-labelledby="link-heading" className="flex flex-col gap-2 rounded-lg border border-blue-200 bg-blue-50 p-4">
-      <h2 id="link-heading" className="text-lg font-semibold">
+    <section aria-labelledby="link-heading" className="flex flex-col gap-2 rounded-lg border border-info bg-info-tint p-4">
+      <h2 id="link-heading" className="text-lg font-semibold text-info">
         Keep this link
       </h2>
-      <p id="link-hint" className="text-base text-slate-700">
+      <p id="link-hint" className="text-base text-info">
         Save or copy this link. It is the only way back to your report without an account.
       </p>
       <label htmlFor="report-link" className="sr-only">
@@ -122,17 +122,17 @@ function ReportLink({ token }: { token: string }) {
         value={url}
         onFocus={(e) => e.currentTarget.select()}
         aria-describedby="link-hint"
-        className="block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 font-mono text-sm text-slate-900"
+        className="block min-h-11 w-full rounded-lg border border-control bg-surface px-3 font-mono text-sm text-ink"
       />
       <button
         type="button"
         onClick={() => void copy()}
         disabled={!url}
-        className="min-h-11 rounded-lg bg-blue-600 px-4 text-base font-semibold text-white hover:bg-blue-500 disabled:bg-blue-400"
+        className="min-h-11 rounded-lg bg-primary px-4 text-base font-semibold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         Copy link
       </button>
-      <p aria-live="polite" className="text-sm text-slate-700">
+      <p aria-live="polite" className="text-sm text-info">
         {copyState === 'copied' ? 'Link copied.' : null}
         {copyState === 'failed' ? 'Could not copy. Tap the link, select all of it, and copy it.' : null}
       </p>
@@ -154,8 +154,8 @@ function ReportSummary({ report }: { report: LostReport }) {
     <dl className="flex flex-col gap-3">
       {rows.map(([term, detail]) => (
         <div key={term}>
-          <dt className="text-sm font-medium text-slate-600">{term}</dt>
-          <dd className="whitespace-pre-wrap break-words text-base text-slate-900">{detail}</dd>
+          <dt className="text-sm font-medium text-muted">{term}</dt>
+          <dd className="whitespace-pre-wrap break-words text-base text-ink">{detail}</dd>
         </div>
       ))}
     </dl>

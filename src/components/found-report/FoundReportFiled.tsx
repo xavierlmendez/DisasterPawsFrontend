@@ -53,11 +53,11 @@ export function FoundReportFiled({ report, disasterName, onReportAnother }: Prop
         <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight focus:outline-none">
           Your found report is filed
         </h1>
-        <p className="text-base text-slate-700">
+        <p className="text-base text-muted">
           A coordinator checks whether this animal may be someone&apos;s pet. You are contacted only after a
           coordinator approves.
         </p>
-        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-base text-slate-800">
+        <p className="rounded-lg border border-warning bg-warning-tint p-3 text-base text-warning">
           Please keep the animal safe. Do not hand it to anyone who contacts you outside this service.
         </p>
       </div>
@@ -69,14 +69,14 @@ export function FoundReportFiled({ report, disasterName, onReportAnother }: Prop
         <dl className="flex flex-col gap-3">
           {rows.map(([term, detail]) => (
             <div key={term}>
-              <dt className="text-sm font-medium text-slate-600">{term}</dt>
-              <dd className="whitespace-pre-wrap break-words text-base text-slate-900">{detail}</dd>
+              <dt className="text-sm font-medium text-muted">{term}</dt>
+              <dd className="whitespace-pre-wrap break-words text-base text-ink">{detail}</dd>
             </div>
           ))}
         </dl>
       </section>
 
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-muted">
         Your contact details are stored with the report. They are not shown on this page or to anyone looking at the
         report.
       </p>
@@ -84,7 +84,7 @@ export function FoundReportFiled({ report, disasterName, onReportAnother }: Prop
       <button
         type="button"
         onClick={onReportAnother}
-        className="min-h-12 w-full rounded-lg bg-blue-600 px-5 text-base font-semibold text-white hover:bg-blue-500"
+        className="min-h-12 w-full rounded-lg bg-primary px-5 text-base font-semibold text-on-primary hover:bg-primary-hover"
       >
         Report another animal
       </button>

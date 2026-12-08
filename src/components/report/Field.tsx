@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
 export const inputClass =
-  'block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 ' +
-  'focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-200 aria-[invalid=true]:border-red-600';
+  'block min-h-11 w-full rounded-lg border border-control bg-surface px-3 py-2 text-base text-ink ' +
+  'focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary aria-[invalid=true]:border-danger';
 
 type FieldProps = {
   id: string;
@@ -16,11 +16,11 @@ type FieldProps = {
 export function Field({ id, label, hint, error, children }: FieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-base font-medium text-slate-900">
+      <label htmlFor={id} className="text-base font-medium text-ink">
         {label}
       </label>
       {hint ? (
-        <p id={`${id}-hint`} className="text-sm text-slate-600">
+        <p id={`${id}-hint`} className="text-sm text-muted">
           {hint}
         </p>
       ) : null}
@@ -33,7 +33,8 @@ export function Field({ id, label, hint, error, children }: FieldProps) {
 export function FieldError({ id, error }: { id: string; error?: string }) {
   if (!error) return null;
   return (
-    <p id={`${id}-error`} className="text-sm font-medium text-red-700">
+    <p id={`${id}-error`} className="text-sm font-medium text-danger">
+      <span aria-hidden="true">⚠︎ </span>
       {error}
     </p>
   );

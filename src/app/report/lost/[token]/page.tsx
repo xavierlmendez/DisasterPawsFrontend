@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 export default async function LostReportFiledPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   return (
-    <main className="min-h-screen bg-sky-50 text-slate-900">
+    <main className="min-h-screen bg-bg text-ink">
       <div className="mx-auto w-full max-w-md px-4 py-8 sm:py-12">
-        <div className="sm:rounded-2xl sm:border sm:border-blue-200 sm:bg-white sm:p-8 sm:shadow-sm">
+        <div className="sm:rounded-2xl sm:border sm:border-line sm:bg-surface sm:p-8 sm:shadow-sm">
           <FiledReport token={token} />
         </div>
       </div>

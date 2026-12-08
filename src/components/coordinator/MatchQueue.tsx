@@ -90,7 +90,7 @@ export function MatchQueue() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="rounded-2xl border border-blue-200 bg-white p-4 shadow-sm sm:p-6">
+      <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-6">
         <Field id="coordinator-name" label="Your name" hint={NAME_HINT}>
           <input
             id="coordinator-name"
@@ -110,25 +110,25 @@ export function MatchQueue() {
 
       <div className="flex flex-col gap-2">
         <div aria-live="polite" className="flex flex-col gap-2">
-          {load.state === 'loading' ? <p className="text-base text-slate-700">Loading match suggestions…</p> : null}
+          {load.state === 'loading' ? <p className="text-base text-muted">Loading match suggestions…</p> : null}
           {load.state === 'failed' ? (
-            <div className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3">
-              <p className="text-base text-slate-800">
+            <div className="flex flex-col gap-2 rounded-lg border border-warning bg-warning-tint p-3">
+              <p className="text-base text-warning">
                 We could not load the match suggestions. Check your connection, then try again.
               </p>
               <button
                 type="button"
                 onClick={() => void fetchSuggestions()}
-                className="min-h-11 self-start rounded-lg border border-slate-300 bg-white px-4 text-base font-medium text-slate-900 hover:bg-slate-50"
+                className="min-h-11 self-start rounded-lg border border-control bg-surface px-4 text-base font-medium text-ink hover:bg-bg"
               >
                 Try again
               </button>
             </div>
           ) : null}
           {notice ? (
-            <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-base text-slate-800">{notice}</p>
+            <p className="rounded-lg border border-warning bg-warning-tint p-3 text-base text-warning">{notice}</p>
           ) : null}
-          {reloading ? <p className="text-base text-slate-700">Reloading the lists…</p> : null}
+          {reloading ? <p className="text-base text-muted">Reloading the lists…</p> : null}
         </div>
         {load.state === 'ok' ? (
           <button
@@ -139,7 +139,7 @@ export function MatchQueue() {
               setNotice(null);
               void fetchSuggestions();
             }}
-            className="min-h-11 self-start rounded-lg border border-slate-300 bg-white px-4 text-base font-medium text-slate-900 hover:bg-slate-50 disabled:cursor-wait disabled:text-slate-400"
+            className="min-h-11 self-start rounded-lg border border-control bg-surface px-4 text-base font-medium text-ink hover:bg-bg disabled:cursor-wait disabled:opacity-50"
           >
             Reload lists
           </button>
@@ -186,9 +186,9 @@ function SuggestionList({ id, title, load, suggestions, empty, coordinator, onGo
       <h2 id={headingId} className="text-xl font-bold tracking-tight">
         {load.state === 'ok' ? `${title} (${suggestions.length})` : title}
       </h2>
-      {load.state === 'loading' ? <p className="text-base text-slate-700">Loading…</p> : null}
-      {load.state === 'failed' ? <p className="text-base text-slate-700">This list could not be loaded.</p> : null}
-      {load.state === 'ok' && suggestions.length === 0 ? <p className="text-base text-slate-700">{empty}</p> : null}
+      {load.state === 'loading' ? <p className="text-base text-muted">Loading…</p> : null}
+      {load.state === 'failed' ? <p className="text-base text-muted">This list could not be loaded.</p> : null}
+      {load.state === 'ok' && suggestions.length === 0 ? <p className="text-base text-muted">{empty}</p> : null}
       {suggestions.length > 0 ? (
         <ul className="flex flex-col gap-4">
           {suggestions.map((s) => (

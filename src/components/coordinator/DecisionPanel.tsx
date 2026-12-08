@@ -51,8 +51,8 @@ const copy: Record<
 };
 
 const secondaryButton =
-  'min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-base font-medium text-slate-900 hover:bg-slate-50 ' +
-  'disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-white';
+  'min-h-11 rounded-lg border border-control bg-surface px-4 text-base font-medium text-ink hover:bg-bg ' +
+  'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-surface';
 
 /**
  * The decision block on a waiting card: three buttons, then an inline confirmation that sends nothing until
@@ -155,7 +155,7 @@ export function DecisionPanel({ suggestionId, status, coordinator, onDecided, on
   return (
     <section aria-label="Decision" className="flex flex-col gap-3">
       {status === 'PENDING' ? (
-        <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">
+        <p className="rounded-lg bg-bg px-3 py-2 text-sm text-muted">
           Waiting for a coordinator. Nobody has been told.
         </p>
       ) : null}
@@ -163,7 +163,7 @@ export function DecisionPanel({ suggestionId, status, coordinator, onDecided, on
       {outcome === null ? (
         <div className="flex flex-col gap-2">
           {!hasName ? (
-            <p id={noNameHintId} className="text-sm font-medium text-slate-700">
+            <p id={noNameHintId} className="text-sm font-medium text-muted">
               Type your name above to decide.
             </p>
           ) : null}
@@ -174,7 +174,7 @@ export function DecisionPanel({ suggestionId, status, coordinator, onDecided, on
               disabled={!hasName}
               aria-describedby={!hasName ? noNameHintId : undefined}
               onClick={() => open('APPROVED')}
-              className="min-h-11 rounded-lg bg-blue-600 px-4 text-base font-semibold text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-blue-300"
+              className="min-h-11 rounded-lg bg-primary px-4 text-base font-semibold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               Approve match
             </button>
@@ -204,10 +204,10 @@ export function DecisionPanel({ suggestionId, status, coordinator, onDecided, on
         <form
           noValidate
           onSubmit={(e) => void submitDecision(e)}
-          className="flex flex-col gap-3 rounded-lg border border-blue-300 bg-blue-50 p-3 sm:p-4"
+          className="flex flex-col gap-3 rounded-lg border border-line bg-primary-tint p-3 sm:p-4"
         >
           {copy[outcome].question ? (
-            <p id={`question-${suggestionId}`} tabIndex={-1} className="text-base font-medium text-slate-900">
+            <p id={`question-${suggestionId}`} tabIndex={-1} className="text-base font-medium text-ink">
               {copy[outcome].question}
             </p>
           ) : null}
@@ -232,22 +232,22 @@ export function DecisionPanel({ suggestionId, status, coordinator, onDecided, on
 
           <div aria-live="polite" className="flex flex-col gap-2">
             {sendState === 'network_error' ? (
-              <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-base text-red-800">
+              <p className="rounded-lg border border-danger bg-danger-tint p-3 text-base text-danger">
                 Your decision was not saved. Check your connection, then try again.
               </p>
             ) : null}
             {errors.coordinator ? (
-              <p id={`coordinator-error-${suggestionId}`} className="text-base font-medium text-red-700">
+              <p id={`coordinator-error-${suggestionId}`} className="text-base font-medium text-danger">
                 Your name: {errors.coordinator}
               </p>
             ) : null}
             {errors.other.map((message) => (
-              <p key={message} className="text-base text-red-700">
+              <p key={message} className="text-base text-danger">
                 {message}
               </p>
             ))}
-            {!hasName ? <p className="text-sm font-medium text-slate-700">Type your name above to decide.</p> : null}
-            {sending ? <p className="text-base text-slate-700">Saving your decision…</p> : null}
+            {!hasName ? <p className="text-sm font-medium text-muted">Type your name above to decide.</p> : null}
+            {sending ? <p className="text-base text-muted">Saving your decision…</p> : null}
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -256,7 +256,7 @@ export function DecisionPanel({ suggestionId, status, coordinator, onDecided, on
               type="submit"
               disabled={sending || !hasName}
               aria-busy={sending}
-              className="min-h-11 rounded-lg bg-blue-600 px-4 text-base font-semibold text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-blue-300"
+              className="min-h-11 rounded-lg bg-primary px-4 text-base font-semibold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {sending ? 'Saving…' : `${copy[outcome].confirm} ${coordinator || '…'}`}
             </button>

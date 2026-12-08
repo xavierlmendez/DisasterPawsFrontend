@@ -161,7 +161,7 @@ export function FoundReportForm() {
       <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight focus:outline-none">
         Report a found pet
       </h1>
-      <p className="mt-2 mb-6 text-base text-slate-700">
+      <p className="mt-2 mb-6 text-base text-muted">
         No account needed. Fill in what you know and send it. A coordinator checks every found report.
       </p>
 
@@ -238,7 +238,7 @@ export function FoundReportForm() {
           aria-invalid={errors.holderKind ? true : undefined}
           aria-describedby={errors.holderKind ? 'holder-error' : undefined}
         >
-          <legend className="mb-1.5 text-base font-medium text-slate-900">Where is the animal now?</legend>
+          <legend className="mb-1.5 text-base font-medium text-ink">Where is the animal now?</legend>
           <div className="grid grid-cols-1 gap-2">
             {holderOptions.map((option) => (
               <label key={option.value} htmlFor={`holder-${option.value}`} className={`${radioLabelClass} min-h-12`}>

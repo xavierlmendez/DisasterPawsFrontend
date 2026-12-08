@@ -8,8 +8,8 @@ export const metadata: Metadata = {
 
 export default function CoordinatorQueuePage() {
   return (
-    <main className="min-h-screen bg-sky-50 text-slate-900">
-      <p className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-sm text-slate-800">
+    <main className="min-h-screen bg-bg text-ink">
+      <p className="border-b border-warning bg-warning-tint px-4 py-2 text-center text-sm text-warning">
         Development build: this page has no sign-in yet. The name you type is not verified.
       </p>
       <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12">
