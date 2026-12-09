@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { MatchQueue } from '@/components/coordinator/MatchQueue';
+import { PetsHome } from '@/components/coordinator/PetsHome';
 
 export const metadata: Metadata = {
   title: 'Match suggestions | DisasterPaws',
@@ -14,6 +15,7 @@ export default function CoordinatorQueuePage() {
       </p>
       <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12">
         <h1 className="mb-6 text-2xl font-bold tracking-tight">Match suggestions</h1>
+        <PetsHome />
         <MatchQueue />
       </div>
     </main>

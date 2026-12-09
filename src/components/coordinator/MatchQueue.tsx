@@ -86,7 +86,11 @@ export function MatchQueue() {
   const coordinator = name.trim();
   const suggestions = load.state === 'ok' ? load.suggestions : [];
   const waiting = suggestions.filter((s) => isWaiting(s.status));
-  const decided = suggestions.filter((s) => !isWaiting(s.status)).sort((a, b) => decidedAt(b) - decidedAt(a));
+  // A withdrawn suggestion was never decided: its lost report was closed by the owner. It is in neither
+  // list, so nothing here invites anyone to contact that owner.
+  const decided = suggestions
+    .filter((s) => !isWaiting(s.status) && s.status !== 'WITHDRAWN')
+    .sort((a, b) => decidedAt(b) - decidedAt(a));
 
   return (
     <div className="flex flex-col gap-6">
