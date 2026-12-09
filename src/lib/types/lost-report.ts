@@ -1,6 +1,23 @@
 import type { AnimalKind, Disaster, NewContact } from '@/lib/types/common';
 
-export type LostReportStatus = 'OPEN' | (string & {});
+export type LostReportStatus = 'OPEN' | 'CLOSED' | (string & {});
+
+/** Why a lost report was closed. Only the first three are set by an owner today. */
+export type CloseReason = 'REUNITED' | 'DECEASED' | 'WITHDRAWN_BY_OWNER' | 'EXPIRED' | 'DELETED' | (string & {});
+
+/** The owner's answer to "What happened?". */
+export type CloseOutcome = 'HOME' | 'DIED' | 'STOPPED_LOOKING';
+
+/**
+ * What the API answers after a close. It is the same shape whether or not a match was approved, and it
+ * never says how the pet got home.
+ */
+export type ClosedLostReport = {
+  status: 'CLOSED';
+  closedReason: CloseReason;
+  closedAt: string;
+  reunion: { id: string; confirmedAt: string } | null;
+};
 
 export type NewLostReport = {
   disasterId: string;
@@ -28,5 +45,8 @@ export type LostReport = {
   description: string;
   lastSeenAt: string;
   lastSeenPlace: string;
+  /** Both null while the report is open. */
+  closedReason: CloseReason | null;
+  closedAt: string | null;
   disaster: Pick<Disaster, 'id' | 'name' | 'region'>;
 };

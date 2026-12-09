@@ -22,3 +22,6 @@ export type ApiResult<T> =
   | { type: 'invalid'; issues: FieldIssue[] }
   | { type: 'not_found'; error: string }
   | { type: 'network_error' };
+
+/** How many pets got home in one disaster. The API gives only the total, never how. */
+export type ReunionCount = { count: number };

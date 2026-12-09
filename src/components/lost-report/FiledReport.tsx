@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getLostReportByToken } from '@/lib/api/lost-reports';
-import type { LostReport } from '@/lib/types/lost-report';
+import type { CloseReason, LostReport } from '@/lib/types/lost-report';
 import { formatDateTime } from '@/components/report/datetime';
 import { animalKindLabel } from '@/components/report/kinds';
+import { ClosedState } from './ClosedState';
+import { CloseReport } from './CloseReport';
 
 type Load = { state: 'loading' } | { state: 'ok'; report: LostReport } | { state: 'not_found' } | { state: 'failed' };
 
@@ -14,6 +16,27 @@ const buttonClass =
 
 export function FiledReport({ token }: { token: string }) {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
+  // Set when the owner tried to close a report that had been closed before with another answer.
+  const [alreadyClosed, setAlreadyClosed] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const focusHeading = useRef(false);
+
+  useEffect(() => {
+    // After a close the button that had focus is gone: move focus to the heading, which now says the
+    // report is closed. The message under it is announced by its live region.
+    if (focusHeading.current && load.state === 'ok' && load.report.status === 'CLOSED') {
+      headingRef.current?.focus();
+      focusHeading.current = false;
+    }
+  }, [load]);
+
+  /** Shows the report as closed with the stored reason, without loading it again. */
+  const showClosed = useCallback((closedReason: CloseReason | null, closedAt: string | null) => {
+    focusHeading.current = true;
+    setLoad((l) =>
+      l.state === 'ok' ? { state: 'ok', report: { ...l.report, status: 'CLOSED', closedReason, closedAt } } : l,
+    );
+  }, []);
 
   const fetchReport = useCallback(async () => {
     setLoad({ state: 'loading' });
@@ -45,22 +68,33 @@ export function FiledReport({ token }: { token: string }) {
     );
   }
 
+  const report = load.state === 'ok' ? load.report : null;
+  const closed = report !== null && report.status !== 'OPEN';
+
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          {load.state === 'ok' ? 'Your report is filed' : 'Your lost report'}
+      <div className="flex flex-col gap-3">
+        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight">
+          {report ? (closed ? 'Your report is closed' : 'Your report is filed') : 'Your lost report'}
         </h1>
-        {load.state === 'ok' ? (
-          <p className="mt-2 text-base text-muted">
+        {report && !closed ? (
+          <p className="text-base text-muted">
             If a found animal may be yours, a coordinator checks it first. We contact you only after that.
           </p>
         ) : null}
+        <div aria-live="polite" className="flex flex-col gap-3">
+          {closed && alreadyClosed ? (
+            <p className="text-base text-ink">This report had already been closed. Nothing has changed.</p>
+          ) : null}
+          {closed ? <ClosedState reason={report.closedReason} /> : null}
+        </div>
       </div>
 
-      <ReportLink token={token} />
+      {closed ? null : <ReportLink token={token} closed={false} />}
 
-      <section aria-labelledby="summary-heading" aria-live="polite" className="flex flex-col gap-3">
+      {/* Announced while it loads. Once the report is shown, a close is announced by the message above,
+          not a second time by the status row changing here. */}
+      <section aria-labelledby="summary-heading" aria-live={report ? 'off' : 'polite'} className="flex flex-col gap-3">
         <h2 id="summary-heading" className="text-lg font-semibold">
           What you reported
         </h2>
@@ -75,8 +109,25 @@ export function FiledReport({ token }: { token: string }) {
             </button>
           </div>
         ) : null}
-        {load.state === 'ok' ? <ReportSummary report={load.report} /> : null}
+        {report ? <ReportSummary report={report} /> : null}
       </section>
+
+      {report && !closed ? (
+        <CloseReport
+          token={token}
+          onClosed={(c) => showClosed(c.closedReason, c.closedAt)}
+          onAlreadyClosed={(stored) => {
+            setAlreadyClosed(true);
+            if (stored.closedReason) showClosed(stored.closedReason, stored.closedAt);
+            else void fetchReport();
+          }}
+          onNotFound={() => setLoad({ state: 'not_found' })}
+        />
+      ) : null}
+
+      {/* On a closed report the link is still offered, but last and quietly: a large button in the action
+          colour must not be the loudest thing on a page that may follow a death. */}
+      {closed ? <ReportLink token={token} closed /> : null}
 
       <p className="text-sm text-muted">
         Your contact details are stored with the report. They are not shown on this page or to anyone looking at the
@@ -86,7 +137,7 @@ export function FiledReport({ token }: { token: string }) {
   );
 }
 
-function ReportLink({ token }: { token: string }) {
+function ReportLink({ token, closed }: { token: string; closed: boolean }) {
   const [url, setUrl] = useState('');
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
@@ -104,13 +155,21 @@ function ReportLink({ token }: { token: string }) {
     }
   }
 
+  // Open: an information box, because the link is something she must act on. Closed: plain.
+  const tone = closed ? 'text-ink' : 'text-info';
+
   return (
-    <section aria-labelledby="link-heading" className="flex flex-col gap-2 rounded-lg border border-info bg-info-tint p-4">
-      <h2 id="link-heading" className="text-lg font-semibold text-info">
-        Keep this link
+    <section
+      aria-labelledby="link-heading"
+      className={`flex flex-col gap-2 rounded-lg border p-4 ${closed ? 'border-line bg-surface' : 'border-info bg-info-tint'}`}
+    >
+      <h2 id="link-heading" className={`text-lg font-semibold ${tone}`}>
+        {closed ? 'Link to this report' : 'Keep this link'}
       </h2>
-      <p id="link-hint" className="text-base text-info">
-        Save or copy this link. It is the only way back to your report without an account.
+      <p id="link-hint" className={`text-base ${tone}`}>
+        {closed
+          ? 'This link still opens your closed report.'
+          : 'Save or copy this link. It is the only way back to your report without an account.'}
       </p>
       <label htmlFor="report-link" className="sr-only">
         Link to your report
@@ -128,11 +187,15 @@ function ReportLink({ token }: { token: string }) {
         type="button"
         onClick={() => void copy()}
         disabled={!url}
-        className="min-h-11 rounded-lg bg-primary px-4 text-base font-semibold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+        className={
+          closed
+            ? `${buttonClass} self-start disabled:cursor-not-allowed disabled:opacity-50`
+            : 'min-h-11 rounded-lg bg-primary px-4 text-base font-semibold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50'
+        }
       >
         Copy link
       </button>
-      <p aria-live="polite" className="text-sm text-info">
+      <p aria-live="polite" className={`text-sm ${tone}`}>
         {copyState === 'copied' ? 'Link copied.' : null}
         {copyState === 'failed' ? 'Could not copy. Tap the link, select all of it, and copy it.' : null}
       </p>
@@ -148,8 +211,9 @@ function ReportSummary({ report }: { report: LostReport }) {
     ['Last seen at', report.lastSeenPlace],
     ['Last seen on', formatDateTime(report.lastSeenAt)],
     ['Filed on', formatDateTime(report.createdAt)],
-    ['Status', report.status === 'OPEN' ? 'Open' : report.status],
+    ['Status', report.status === 'OPEN' ? 'Open' : report.status === 'CLOSED' ? 'Closed' : report.status],
   ];
+  if (report.closedAt) rows.push(['Closed on', formatDateTime(report.closedAt)]);
   return (
     <dl className="flex flex-col gap-3">
       {rows.map(([term, detail]) => (

@@ -18,12 +18,6 @@ export default function LandingPage() {
             <Link href="/report/found" className="rounded-lg bg-primary px-5 py-3 text-base font-semibold text-on-primary hover:bg-primary-hover">
               Report a found pet
             </Link>
-            <Link href="/login" className="rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary hover:bg-primary-hover">
-              Get Started
-            </Link>
-            <Link href="/dashboard" className="rounded-lg border border-control bg-surface px-5 py-3 text-sm font-medium text-ink hover:bg-bg">
-              View UI Skeleton
-            </Link>
           </div>
         </section>
       </div>
