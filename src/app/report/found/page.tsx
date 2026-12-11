@@ -11,7 +11,7 @@ export default function ReportFoundPage() {
     <main className="min-h-screen bg-bg text-ink">
       <div className="mx-auto w-full max-w-md px-4 py-8 sm:py-12">
         <div className="sm:rounded-2xl sm:border sm:border-line sm:bg-surface sm:p-8 sm:shadow-sm">
-          {/* The heading lives in the form: it changes to a confirmation in place once the report is filed. */}
+          {/* The heading lives in the form. Once the report is filed, the finder goes to its own page. */}
           <FoundReportForm />
         </div>
       </div>

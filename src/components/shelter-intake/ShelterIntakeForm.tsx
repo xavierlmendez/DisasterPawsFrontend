@@ -180,6 +180,7 @@ export function ShelterIntakeForm() {
           row: r.row,
           kind: payload.reports[r.row]?.kind ?? 'OTHER',
           description: payload.reports[r.row]?.description ?? '',
+          returnToken: r.returnToken,
         })),
       });
     },

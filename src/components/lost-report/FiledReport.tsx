@@ -1,18 +1,17 @@
 'use client';
 
-import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getLostReportByToken } from '@/lib/api/lost-reports';
 import type { CloseReason, LostReport } from '@/lib/types/lost-report';
 import { formatDateTime } from '@/components/report/datetime';
 import { animalKindLabel } from '@/components/report/kinds';
+import { LinkOpensNothing } from '@/components/report/LinkOpensNothing';
+import { quietButtonClass, ReportLink } from '@/components/report/ReportLink';
+import { statusLabel, SummaryList } from '@/components/report/SummaryList';
 import { ClosedState } from './ClosedState';
 import { CloseReport } from './CloseReport';
 
 type Load = { state: 'loading' } | { state: 'ok'; report: LostReport } | { state: 'not_found' } | { state: 'failed' };
-
-const buttonClass =
-  'min-h-11 rounded-lg border border-control bg-surface px-4 text-base font-medium text-ink hover:bg-bg';
 
 export function FiledReport({ token }: { token: string }) {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
@@ -50,23 +49,8 @@ export function FiledReport({ token }: { token: string }) {
     void fetchReport();
   }, [fetchReport]);
 
-  if (load.state === 'not_found') {
-    return (
-      <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-bold tracking-tight">We could not find this report</h1>
-        <p className="text-base text-muted">
-          The link may be incomplete. Check that you copied all of it. If you have not filed a report yet, you can file
-          one now.
-        </p>
-        <Link
-          href="/report/lost"
-          className="flex min-h-12 items-center justify-center rounded-lg bg-primary px-5 text-base font-semibold text-on-primary hover:bg-primary-hover"
-        >
-          Report a lost pet
-        </Link>
-      </div>
-    );
-  }
+  // Unknown, cut short, or a link to a found report: the same page for every cause.
+  if (load.state === 'not_found') return <LinkOpensNothing />;
 
   const report = load.state === 'ok' ? load.report : null;
   const closed = report !== null && report.status !== 'OPEN';
@@ -90,7 +74,7 @@ export function FiledReport({ token }: { token: string }) {
         </div>
       </div>
 
-      {closed ? null : <ReportLink token={token} closed={false} />}
+      {closed ? null : <ReportLink kind="lost" token={token} closed={false} />}
 
       {/* Announced while it loads. Once the report is shown, a close is announced by the message above,
           not a second time by the status row changing here. */}
@@ -104,7 +88,7 @@ export function FiledReport({ token }: { token: string }) {
             <p className="text-base text-warning">
               We could not load your report right now. Check your signal, then try again. The link above still works.
             </p>
-            <button type="button" onClick={() => void fetchReport()} className={`${buttonClass} self-start`}>
+            <button type="button" onClick={() => void fetchReport()} className={`${quietButtonClass} self-start`}>
               Try again
             </button>
           </div>
@@ -127,79 +111,13 @@ export function FiledReport({ token }: { token: string }) {
 
       {/* On a closed report the link is still offered, but last and quietly: a large button in the action
           colour must not be the loudest thing on a page that may follow a death. */}
-      {closed ? <ReportLink token={token} closed /> : null}
+      {closed ? <ReportLink kind="lost" token={token} closed /> : null}
 
       <p className="text-sm text-muted">
         Your contact details are stored with the report. They are not shown on this page or to anyone looking at the
         report.
       </p>
     </div>
-  );
-}
-
-function ReportLink({ token, closed }: { token: string; closed: boolean }) {
-  const [url, setUrl] = useState('');
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
-
-  useEffect(() => {
-    // The full address is only known in the browser.
-    setUrl(`${window.location.origin}/report/lost/${encodeURIComponent(token)}`);
-  }, [token]);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopyState('copied');
-    } catch {
-      setCopyState('failed');
-    }
-  }
-
-  // Open: an information box, because the link is something she must act on. Closed: plain.
-  const tone = closed ? 'text-ink' : 'text-info';
-
-  return (
-    <section
-      aria-labelledby="link-heading"
-      className={`flex flex-col gap-2 rounded-lg border p-4 ${closed ? 'border-line bg-surface' : 'border-info bg-info-tint'}`}
-    >
-      <h2 id="link-heading" className={`text-lg font-semibold ${tone}`}>
-        {closed ? 'Link to this report' : 'Keep this link'}
-      </h2>
-      <p id="link-hint" className={`text-base ${tone}`}>
-        {closed
-          ? 'This link still opens your closed report.'
-          : 'Save or copy this link. It is the only way back to your report without an account.'}
-      </p>
-      <label htmlFor="report-link" className="sr-only">
-        Link to your report
-      </label>
-      <input
-        id="report-link"
-        type="text"
-        readOnly
-        value={url}
-        onFocus={(e) => e.currentTarget.select()}
-        aria-describedby="link-hint"
-        className="block min-h-11 w-full rounded-lg border border-control bg-surface px-3 font-mono text-sm text-ink"
-      />
-      <button
-        type="button"
-        onClick={() => void copy()}
-        disabled={!url}
-        className={
-          closed
-            ? `${buttonClass} self-start disabled:cursor-not-allowed disabled:opacity-50`
-            : 'min-h-11 rounded-lg bg-primary px-4 text-base font-semibold text-on-primary hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50'
-        }
-      >
-        Copy link
-      </button>
-      <p aria-live="polite" className={`text-sm ${tone}`}>
-        {copyState === 'copied' ? 'Link copied.' : null}
-        {copyState === 'failed' ? 'Could not copy. Tap the link, select all of it, and copy it.' : null}
-      </p>
-    </section>
   );
 }
 
@@ -211,17 +129,8 @@ function ReportSummary({ report }: { report: LostReport }) {
     ['Last seen at', report.lastSeenPlace],
     ['Last seen on', formatDateTime(report.lastSeenAt)],
     ['Filed on', formatDateTime(report.createdAt)],
-    ['Status', report.status === 'OPEN' ? 'Open' : report.status === 'CLOSED' ? 'Closed' : report.status],
+    ['Status', statusLabel(report.status)],
   ];
   if (report.closedAt) rows.push(['Closed on', formatDateTime(report.closedAt)]);
-  return (
-    <dl className="flex flex-col gap-3">
-      {rows.map(([term, detail]) => (
-        <div key={term}>
-          <dt className="text-sm font-medium text-muted">{term}</dt>
-          <dd className="whitespace-pre-wrap break-words text-base text-ink">{detail}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <SummaryList rows={rows} />;
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { fileFoundReport } from '@/lib/api/found-reports';
 import type { AnimalKind } from '@/lib/types/common';
 import type { HolderKind, NewFoundReport } from '@/lib/types/found-report';
@@ -22,7 +22,7 @@ import {
   useReportForm,
   validateContact,
 } from '@/components/report/useReportForm';
-import { FoundReportFiled, type FoundReportReadBack } from './FoundReportFiled';
+import { reportLinkPath } from '@/components/report/ReportLink';
 
 type Values = BaseReportValues & {
   description: string;
@@ -107,58 +107,23 @@ function toPayload(values: Values): NewFoundReport {
 }
 
 export function FoundReportForm() {
-  const [filed, setFiled] = useState<FoundReportReadBack | null>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const startedAgain = useRef(false);
-
+  const router = useRouter();
   const form = useReportForm({
     emptyValues,
     dateKey: 'foundAt',
     fieldIds,
     validate,
     send: (values) => fileFoundReport(toPayload(values)),
-    onSent: (result, values) => {
-      const payload = toPayload(values);
-      setFiled({
-        disasterId: payload.disasterId,
-        kind: payload.kind,
-        description: payload.description,
-        foundPlace: payload.foundPlace,
-        foundAt: payload.foundAt,
-        holderKind: payload.holderKind,
-        shelterName: payload.shelterName ?? null,
-        createdAt: result.createdAt,
-      });
-    },
+    // The finder lands on the report's own page, as an owner does. The button stays disabled while it loads.
+    onSent: (filed) => router.push(reportLinkPath('found', filed.returnToken)),
   });
   const { values, errors, update } = form;
-
-  useEffect(() => {
-    // After "Report another animal", start again from the top of the empty form.
-    if (!filed && startedAgain.current) headingRef.current?.focus();
-  }, [filed]);
-
-  if (filed) {
-    const disaster =
-      form.disasterList.state === 'ready' ? form.disasterList.disasters.find((d) => d.id === filed.disasterId) : null;
-    return (
-      <FoundReportFiled
-        report={filed}
-        disasterName={disaster ? `${disaster.name}, ${disaster.region}` : null}
-        onReportAnother={() => {
-          startedAgain.current = true;
-          form.reset();
-          setFiled(null);
-        }}
-      />
-    );
-  }
 
   const shelterChosen = values.holderKind === 'SHELTER';
 
   return (
     <>
-      <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight focus:outline-none">
+      <h1 className="text-2xl font-bold tracking-tight">
         Report a found pet
       </h1>
       <p className="mt-2 mb-6 text-base text-muted">
