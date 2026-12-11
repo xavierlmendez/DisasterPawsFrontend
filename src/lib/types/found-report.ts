@@ -1,9 +1,10 @@
-import type { AnimalKind, NewContact } from '@/lib/types/common';
+import type { AnimalKind, Disaster, NewContact } from '@/lib/types/common';
+import type { CloseReason } from '@/lib/types/lost-report';
 
 /** Who has the animal now: the person who found it, or a shelter. */
 export type HolderKind = 'FINDER' | 'SHELTER';
 
-export type FoundReportStatus = 'OPEN' | (string & {});
+export type FoundReportStatus = 'OPEN' | 'CLOSED' | (string & {});
 
 export type NewFoundReport = {
   disasterId: string;
@@ -18,11 +19,32 @@ export type NewFoundReport = {
   contact: NewContact;
 };
 
-/** What the API returns after filing. There is no return token and no link for found reports. */
+/** What the API returns after filing. `returnToken` opens the report at `/report/found/<token>`. */
 export type FiledFoundReport = {
   id: string;
+  returnToken: string;
   status: FoundReportStatus;
   createdAt: string;
+};
+
+/**
+ * What the API returns for a found report opened by its link: the report as the holder filed it and its
+ * status. Never contact details, a suggestion, a lost report or how a reunion came about.
+ */
+export type FoundReport = {
+  id: string;
+  createdAt: string;
+  status: FoundReportStatus;
+  kind: AnimalKind;
+  description: string;
+  foundAt: string;
+  foundPlace: string;
+  holderKind: HolderKind;
+  shelterName: string | null;
+  /** Both null while the report is open. Only `REUNITED` can close a found report today. */
+  closedReason: CloseReason | null;
+  closedAt: string | null;
+  disaster: Pick<Disaster, 'id' | 'name' | 'region'>;
 };
 
 /** One animal in a shelter's batch. Kind, description, place and time; the rest is the batch's. */

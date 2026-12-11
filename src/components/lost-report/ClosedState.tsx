@@ -27,7 +27,7 @@ export function ClosedState({ reason }: { reason: CloseReason | null }) {
   if (reason === 'DECEASED') {
     return (
       <div className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4 text-ink">
-        <p className="text-base">We are so sorry your pet has died.</p>
+        <p className="text-base">We are so sorry your pet has passed.</p>
         <p className="text-base">Nobody will contact you about this report.</p>
       </div>
     );

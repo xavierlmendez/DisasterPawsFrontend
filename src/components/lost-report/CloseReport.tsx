@@ -12,7 +12,7 @@ import { radioInputClass, radioLabelClass } from '@/components/report/KindRadios
  */
 const options: { value: CloseOutcome; label: string }[] = [
   { value: 'HOME', label: 'My pet is home' },
-  { value: 'DIED', label: 'My pet has died' },
+  { value: 'DIED', label: 'My pet has passed' },
   { value: 'STOPPED_LOOKING', label: "I've stopped looking" },
 ];
 
