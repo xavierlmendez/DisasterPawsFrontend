@@ -1,8 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { listSetQuestions } from '@/lib/api/info-requests';
 import { listMatchSuggestions } from '@/lib/api/match-suggestions';
-import type { MatchSuggestion } from '@/lib/types/match-suggestion';
+import type { MatchSuggestion, SetQuestion } from '@/lib/types/match-suggestion';
 import { Field, inputClass } from '@/components/report/Field';
 import { isWaiting } from './outcomes';
 import { SuggestionCard } from './SuggestionCard';
@@ -44,6 +45,8 @@ export function MatchQueue() {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [reloading, setReloading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // The set questions an ask can use, loaded once for every card.
+  const [questions, setQuestions] = useState<SetQuestion[] | null | 'failed'>(null);
   // Lets fetchSuggestions see the current list without depending on it.
   const loadRef = useRef<Load>(load);
   useEffect(() => {
@@ -73,6 +76,16 @@ export function MatchQueue() {
   useEffect(() => {
     void fetchSuggestions();
   }, [fetchSuggestions]);
+
+  const fetchQuestions = useCallback(async () => {
+    setQuestions(null);
+    const result = await listSetQuestions();
+    setQuestions(result.type === 'ok' ? result.data : 'failed');
+  }, []);
+
+  useEffect(() => {
+    void fetchQuestions();
+  }, [fetchQuestions]);
 
   const handleGone = useCallback(
     (id: string) => {
@@ -157,6 +170,8 @@ export function MatchQueue() {
         suggestions={waiting}
         empty="No match suggestions are waiting."
         coordinator={coordinator}
+        questions={questions}
+        onRetryQuestions={() => void fetchQuestions()}
         onGone={handleGone}
       />
       <SuggestionList
@@ -166,6 +181,8 @@ export function MatchQueue() {
         suggestions={decided}
         empty="No match suggestions have been decided yet."
         coordinator={coordinator}
+        questions={questions}
+        onRetryQuestions={() => void fetchQuestions()}
         onGone={handleGone}
       />
     </div>
@@ -179,11 +196,13 @@ type ListProps = {
   suggestions: MatchSuggestion[];
   empty: string;
   coordinator: string;
+  questions: SetQuestion[] | null | 'failed';
+  onRetryQuestions: () => void;
   onGone: (id: string) => void;
 };
 
 /** One headed list. Loading and could-not-load are shown once, above both lists. */
-function SuggestionList({ id, title, load, suggestions, empty, coordinator, onGone }: ListProps) {
+function SuggestionList({ id, title, load, suggestions, empty, coordinator, questions, onRetryQuestions, onGone }: ListProps) {
   const headingId = `${id}-heading`;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
@@ -197,7 +216,13 @@ function SuggestionList({ id, title, load, suggestions, empty, coordinator, onGo
         <ul className="flex flex-col gap-4">
           {suggestions.map((s) => (
             <li key={s.id}>
-              <SuggestionCard suggestion={s} coordinator={coordinator} onGone={onGone} />
+              <SuggestionCard
+                suggestion={s}
+                coordinator={coordinator}
+                questions={questions}
+                onRetryQuestions={onRetryQuestions}
+                onGone={onGone}
+              />
             </li>
           ))}
         </ul>

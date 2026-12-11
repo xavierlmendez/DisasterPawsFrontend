@@ -5,6 +5,7 @@ import { getLostReportByToken } from '@/lib/api/lost-reports';
 import type { CloseReason, LostReport } from '@/lib/types/lost-report';
 import { formatDateTime } from '@/components/report/datetime';
 import { animalKindLabel } from '@/components/report/kinds';
+import { CoordinatorQuestions } from '@/components/report/CoordinatorQuestions';
 import { LinkOpensNothing } from '@/components/report/LinkOpensNothing';
 import { quietButtonClass, ReportLink } from '@/components/report/ReportLink';
 import { statusLabel, SummaryList } from '@/components/report/SummaryList';
@@ -75,6 +76,17 @@ export function FiledReport({ token }: { token: string }) {
       </div>
 
       {closed ? null : <ReportLink kind="lost" token={token} closed={false} />}
+
+      {/* A coordinator's question, above the report it is about. Only this report's own questions reach here. */}
+      {report ? (
+        <CoordinatorQuestions
+          kind="lost"
+          token={token}
+          questions={report.infoRequests ?? []}
+          closed={closed}
+          onNotFound={() => setLoad({ state: 'not_found' })}
+        />
+      ) : null}
 
       {/* Announced while it loads. Once the report is shown, a close is announced by the message above,
           not a second time by the status row changing here. */}

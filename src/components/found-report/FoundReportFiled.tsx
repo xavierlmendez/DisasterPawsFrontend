@@ -6,6 +6,7 @@ import { getFoundReportByToken } from '@/lib/api/found-reports';
 import type { FoundReport } from '@/lib/types/found-report';
 import { formatDateTime } from '@/components/report/datetime';
 import { animalKindLabel } from '@/components/report/kinds';
+import { CoordinatorQuestions } from '@/components/report/CoordinatorQuestions';
 import { LinkOpensNothing } from '@/components/report/LinkOpensNothing';
 import { quietButtonClass, ReportLink } from '@/components/report/ReportLink';
 import { statusLabel, SummaryList } from '@/components/report/SummaryList';
@@ -16,7 +17,8 @@ type Load = { state: 'loading' } | { state: 'ok'; report: FoundReport } | { stat
  * The holder's report, opened by its link: where a finder lands after filing, and where a finder or a
  * shelter comes back to. The report and its status only. It must not say whether the animal matches any
  * lost report, and it shows no contact details, not even the holder's own (architecture rules 1 and 2).
- * There is no close button for a holder yet.
+ * There is no close button for a holder yet. A coordinator's question about this report shows above it, in
+ * words that speak only of this animal.
  */
 export function FoundReportFiled({ token }: { token: string }) {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
@@ -60,6 +62,17 @@ export function FoundReportFiled({ token }: { token: string }) {
       </div>
 
       {closed ? null : <ReportLink kind="found" token={token} closed={false} />}
+
+      {/* A coordinator's question, above the report it is about. Only this report's own questions reach here. */}
+      {report ? (
+        <CoordinatorQuestions
+          kind="found"
+          token={token}
+          questions={report.infoRequests ?? []}
+          closed={closed}
+          onNotFound={() => setLoad({ state: 'not_found' })}
+        />
+      ) : null}
 
       {/* Announced while it loads; quiet once the report is shown. */}
       <section aria-labelledby="summary-heading" aria-live={report ? 'off' : 'polite'} className="flex flex-col gap-3">

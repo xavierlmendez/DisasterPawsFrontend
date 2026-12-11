@@ -23,5 +23,19 @@ export type ApiResult<T> =
   | { type: 'not_found'; error: string }
   | { type: 'network_error' };
 
+/**
+ * A coordinator's question as a return-link page shows it: the sentence written for this person, and when it
+ * was asked and answered. Never the answer itself, who asked, or anything about another report.
+ */
+export type QuestionForPerson = {
+  id: string;
+  askedAt: string;
+  question: string;
+  answeredAt: string | null;
+};
+
+/** `200` answer to sending an answer from a return-link page. */
+export type SentAnswer = { id: string; answeredAt: string };
+
 /** How many pets got home in one disaster. The API gives only the total, never how. */
 export type ReunionCount = { count: number };

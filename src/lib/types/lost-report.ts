@@ -1,4 +1,4 @@
-import type { AnimalKind, Disaster, NewContact } from '@/lib/types/common';
+import type { AnimalKind, Disaster, NewContact, QuestionForPerson } from '@/lib/types/common';
 
 export type LostReportStatus = 'OPEN' | 'CLOSED' | (string & {});
 
@@ -49,4 +49,6 @@ export type LostReport = {
   closedReason: CloseReason | null;
   closedAt: string | null;
   disaster: Pick<Disaster, 'id' | 'name' | 'region'>;
+  /** A coordinator's questions about this report, oldest first. */
+  infoRequests: QuestionForPerson[];
 };

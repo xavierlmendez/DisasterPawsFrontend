@@ -2,17 +2,21 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { getMatchSuggestion } from '@/lib/api/match-suggestions';
-import type { MatchSuggestion, MatchSuggestionDetail, RecordedDecision } from '@/lib/types/match-suggestion';
+import type { MatchSuggestion, MatchSuggestionDetail, RecordedDecision, SetQuestion } from '@/lib/types/match-suggestion';
 import { formatDateTime } from '@/components/report/datetime';
 import { animalKindLabel } from '@/components/report/kinds';
 import { DecisionPanel } from './DecisionPanel';
 import { DecisionRecord, type RecordLoad } from './DecisionRecord';
-import { isWaiting, resultHeading } from './outcomes';
+import { InfoRequestList } from './InfoRequestList';
+import { hasNewAnswer, isWaiting, resultHeading } from './outcomes';
 
 type Props = {
   suggestion: MatchSuggestion;
   /** The trimmed name from "Your name"; empty until it is typed. */
   coordinator: string;
+  /** The set questions: null while loading, 'failed' if they could not be loaded. */
+  questions: SetQuestion[] | null | 'failed';
+  onRetryQuestions: () => void;
   /** The suggestion no longer exists (404). The list reloads and says so. */
   onGone: (id: string) => void;
 };
@@ -26,7 +30,7 @@ function toSuggestion({ decisions: _decisions, audit: _audit, ...rest }: MatchSu
  * One match suggestion. A decision changes the card in place: it keeps its own copy of the suggestion
  * until the list is reloaded and hands it a newer one.
  */
-export function SuggestionCard({ suggestion: fromList, coordinator, onGone }: Props) {
+export function SuggestionCard({ suggestion: fromList, coordinator, questions, onRetryQuestions, onGone }: Props) {
   const [listCopy, setListCopy] = useState(fromList);
   const [suggestion, setSuggestion] = useState(fromList);
   const [record, setRecord] = useState<RecordLoad | null>(null);
@@ -69,7 +73,7 @@ export function SuggestionCard({ suggestion: fromList, coordinator, onGone }: Pr
     setFocusResult(false);
   }, [focusResult, id]);
 
-  function handleDecided({ decision, suggestion: updated, introduction }: RecordedDecision) {
+  function handleDecided({ decision, suggestion: updated, introduction, infoRequest }: RecordedDecision) {
     setNotice(null);
     setSuggestion((s) => ({
       ...s,
@@ -78,6 +82,10 @@ export function SuggestionCard({ suggestion: fromList, coordinator, onGone }: Pr
       introduction: introduction
         ? { id: introduction.id, createdAt: introduction.createdAt, ownerNotifiedAt: null, holderNotifiedAt: null }
         : s.introduction,
+      // Shown at once; the record loaded next brings the stored copy.
+      infoRequests: infoRequest
+        ? [...s.infoRequests, { ...infoRequest, createdAt: decision.createdAt, answer: null, answeredAt: null }]
+        : s.infoRequests,
     }));
     setFocusResult(true);
     void loadRecord();
@@ -93,6 +101,7 @@ export function SuggestionCard({ suggestion: fromList, coordinator, onGone }: Pr
   const headingId = `suggestion-${id}`;
   const strength = Math.round(Math.min(1, Math.max(0, suggestion.score)) * 100);
   const waiting = isWaiting(suggestion.status);
+  const newAnswer = hasNewAnswer(suggestion);
 
   return (
     <article
@@ -104,7 +113,14 @@ export function SuggestionCard({ suggestion: fromList, coordinator, onGone }: Pr
           {suggestion.disaster.name}
           <span className="font-normal text-muted">, {suggestion.disaster.region}</span>
         </h3>
-        <p className="text-sm text-muted">Match strength {strength}%</p>
+        <div className="flex flex-wrap items-center gap-2">
+          {newAnswer ? (
+            <span className="rounded-full border border-primary bg-primary-tint px-2.5 py-0.5 text-sm font-semibold text-primary">
+              New answer
+            </span>
+          ) : null}
+          <p className="text-sm text-muted">Match strength {strength}%</p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -158,10 +174,20 @@ export function SuggestionCard({ suggestion: fromList, coordinator, onGone }: Pr
 
       {suggestion.latestDecision ? <DecisionResult suggestion={suggestion} /> : null}
 
+      <InfoRequestList
+        suggestionId={id}
+        requests={suggestion.infoRequests}
+        holderKind={found.holderKind}
+        questions={Array.isArray(questions) ? questions : null}
+      />
+
       {waiting ? (
         <DecisionPanel
           suggestionId={id}
           status={suggestion.status}
+          holderKind={found.holderKind}
+          questions={questions}
+          onRetryQuestions={onRetryQuestions}
           coordinator={coordinator}
           onDecided={handleDecided}
           onConflict={handleConflict}
@@ -169,7 +195,7 @@ export function SuggestionCard({ suggestion: fromList, coordinator, onGone }: Pr
         />
       ) : null}
 
-      {record ? <DecisionRecord suggestionId={id} load={record} onRetry={() => void loadRecord()} /> : null}
+      {record ? <DecisionRecord suggestionId={id} holderKind={found.holderKind} load={record} onRetry={() => void loadRecord()} /> : null}
     </article>
   );
 }
@@ -189,7 +215,11 @@ function DecisionResult({ suggestion }: { suggestion: MatchSuggestion }) {
 
   let consequence: string;
   if (decision.outcome === 'REJECTED') consequence = 'No introduction. Nobody was contacted.';
-  else if (decision.outcome === 'NEEDS_INFO') consequence = 'Still waiting. Nobody has been told.';
+  else if (decision.outcome === 'NEEDS_INFO')
+    // "Still waiting" is true only while a question is unanswered.
+    consequence = suggestion.infoRequests.some((r) => !r.answeredAt)
+      ? 'Still waiting. The question shows only on that person’s own report page. Nobody has been told about this match.'
+      : 'The answer is below. Nobody has been told about this match.';
   else if (!intro) consequence = 'The introduction is not showing yet. Reload the lists to check.';
   else if (!intro.ownerNotifiedAt && !intro.holderNotifiedAt)
     consequence = 'Introduction created. Nothing has been sent to the owner or the finder yet.';
