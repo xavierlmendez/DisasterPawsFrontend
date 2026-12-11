@@ -1,4 +1,4 @@
-import type { AnimalKind, Disaster, NewContact } from '@/lib/types/common';
+import type { AnimalKind, Disaster, NewContact, QuestionForPerson } from '@/lib/types/common';
 import type { CloseReason } from '@/lib/types/lost-report';
 
 /** Who has the animal now: the person who found it, or a shelter. */
@@ -45,6 +45,8 @@ export type FoundReport = {
   closedReason: CloseReason | null;
   closedAt: string | null;
   disaster: Pick<Disaster, 'id' | 'name' | 'region'>;
+  /** A coordinator's questions about this report, oldest first. */
+  infoRequests: QuestionForPerson[];
 };
 
 /** One animal in a shelter's batch. Kind, description, place and time; the rest is the batch's. */

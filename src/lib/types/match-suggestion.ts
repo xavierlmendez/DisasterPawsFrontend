@@ -8,6 +8,30 @@ export type MatchSuggestionStatusFilter = 'PENDING' | 'NEEDS_INFO' | 'APPROVED' 
 
 export type DecisionOutcome = 'APPROVED' | 'REJECTED' | 'NEEDS_INFO';
 
+/** Which side of a suggestion an ask goes to: the owner of the lost report or the holder of the found report. */
+export type ReportSide = 'OWNER' | 'HOLDER';
+
+/** The keys of the set questions. The sentence each side reads comes from `GET /info-request-questions`. */
+export type InfoQuestionKey = 'MARKINGS' | 'COLLAR' | 'DESCRIPTION' | 'WHEN_WHERE';
+
+/** One set question: a short label for the coordinator and the exact sentence each side reads. */
+export type SetQuestion = {
+  key: InfoQuestionKey;
+  label: string;
+  ownerReads: string;
+  holderReads: string;
+};
+
+/** A question asked of one side, as the coordinator sees it. `answer` and `answeredAt` are null until answered. */
+export type InfoRequest = {
+  id: string;
+  createdAt: string;
+  side: ReportSide;
+  question: InfoQuestionKey;
+  answer: string | null;
+  answeredAt: string | null;
+};
+
 /** A coordinator's decision on a match suggestion. `coordinator` is the name typed on the page (not verified yet). */
 export type MatchDecision = {
   id: string;
@@ -57,9 +81,14 @@ export type MatchSuggestion = {
   };
   latestDecision: MatchDecision | null;
   introduction: MatchIntroduction | null;
+  /** Questions asked of either side, oldest first. */
+  infoRequests: InfoRequest[];
 };
 
-/** One line of a suggestion's record. Actions seen so far: `decision.recorded`, `introduction.created`. */
+/**
+ * One line of a suggestion's record. Actions seen so far: `decision.recorded`, `introduction.created`,
+ * `info_request.created`, `info_request.answered`.
+ */
 export type AuditEntry = {
   id: string;
   at: string;
@@ -74,11 +103,16 @@ export type MatchSuggestionDetail = MatchSuggestion & {
   audit: AuditEntry[];
 };
 
-/** Body of `POST /match-suggestions/:id/decisions`. `note` is required for REJECTED and NEEDS_INFO. */
+/**
+ * Body of `POST /match-suggestions/:id/decisions`. `note` is required for REJECTED and optional otherwise.
+ * NEEDS_INFO must carry `askSide` and `question`; the others must not.
+ */
 export type NewMatchDecision = {
   outcome: DecisionOutcome;
   coordinator: string;
   note?: string;
+  askSide?: ReportSide;
+  question?: InfoQuestionKey;
 };
 
 /** `201` answer to a decision. */
@@ -86,4 +120,6 @@ export type RecordedDecision = {
   decision: MatchDecision;
   suggestion: { id: string; status: MatchSuggestionStatus };
   introduction: { id: string; createdAt: string } | null;
+  /** Set for NEEDS_INFO, null otherwise. */
+  infoRequest: { id: string; side: ReportSide; question: InfoQuestionKey } | null;
 };

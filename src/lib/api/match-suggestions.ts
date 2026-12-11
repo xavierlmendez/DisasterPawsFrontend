@@ -34,11 +34,15 @@ export async function getMatchSuggestion(id: string): Promise<ApiResult<MatchSug
 
 /**
  * A decision's outcome: the `ApiResult` cases plus `conflict` when someone already decided the match (409).
- * `status` is the suggestion's status as the API reported it, when it did.
+ * `status` is the suggestion's status as the API reported it, when it did. `request_open` (409): the side
+ * asked still has an unanswered question on this suggestion.
  */
-export type DecideResult = ApiResult<RecordedDecision> | { type: 'conflict'; status: string | null };
+export type DecideResult =
+  | ApiResult<RecordedDecision>
+  | { type: 'conflict'; status: string | null }
+  | { type: 'request_open' };
 
-/** Records a coordinator's decision. 201 ok, 400 invalid, 404 not found, 409 conflict; anything else is a network error. */
+/** Records a coordinator's decision. 201 ok, 400 invalid, 404 not found, 409 conflict or request open; anything else is a network error. */
 export async function decideMatchSuggestion(id: string, decision: NewMatchDecision): Promise<DecideResult> {
   const response = await request(
     `/match-suggestions/${encodeURIComponent(id)}/decisions`,
@@ -55,6 +59,7 @@ export async function decideMatchSuggestion(id: string, decision: NewMatchDecisi
   if (response.status === 400) return { type: 'invalid', issues: toIssues(body) };
   if (response.status === 404) return { type: 'not_found', error: errorCode(body) };
   if (response.status === 409) {
+    if (errorCode(body) === 'request_open') return { type: 'request_open' };
     const status = (body as { status?: unknown } | null)?.status;
     return { type: 'conflict', status: typeof status === 'string' ? status : null };
   }
