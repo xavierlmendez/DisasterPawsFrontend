@@ -1,5 +1,11 @@
 import type { HolderKind } from '@/lib/types/found-report';
-import type { DecisionOutcome, MatchSuggestion, MatchSuggestionStatus, ReportSide } from '@/lib/types/match-suggestion';
+import type {
+  DecisionOutcome,
+  MatchSuggestion,
+  MatchSuggestionStatus,
+  ReportSide,
+  Withdrawal,
+} from '@/lib/types/match-suggestion';
 
 /** Statuses a coordinator can still decide on. */
 export function isWaiting(status: MatchSuggestionStatus): boolean {
@@ -47,3 +53,21 @@ export function hasNewAnswer(s: MatchSuggestion): boolean {
   const decidedAt = s.latestDecision ? new Date(s.latestDecision.createdAt).getTime() : -Infinity;
   return s.infoRequests.some((r) => r.answeredAt !== null && new Date(r.answeredAt).getTime() > decidedAt);
 }
+
+/**
+ * The one line a withdrawn card shows: why it left the queue. A coordinator is told when a pet has passed; no
+ * owner or holder is ever told anything about a withdrawal.
+ */
+export function withdrawalLine(withdrawal: Pick<Withdrawal, 'closedReport' | 'closedReason'> | null): string {
+  if (withdrawal?.closedReason === 'REUNITED') {
+    return withdrawal.closedReport === 'FOUND'
+      ? 'Withdrawn: this animal is back with its owner'
+      : 'Withdrawn: the pet is home';
+  }
+  if (withdrawal?.closedReason === 'DECEASED') return 'Withdrawn: the pet has passed';
+  if (withdrawal?.closedReason === 'WITHDRAWN_BY_OWNER') return 'Withdrawn: the owner stopped looking';
+  return 'Withdrawn: the report was closed';
+}
+
+/** What the card says when a decision is refused because a report closed while the coordinator was deciding. */
+export const CLOSED_WHILE_DECIDING = 'This report was closed while you were deciding. Nothing was recorded.';

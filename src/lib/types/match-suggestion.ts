@@ -1,10 +1,23 @@
 import type { AnimalKind, Disaster } from '@/lib/types/common';
 import type { HolderKind } from '@/lib/types/found-report';
 
-export type MatchSuggestionStatus = 'PENDING' | 'NEEDS_INFO' | 'APPROVED' | 'REJECTED' | (string & {});
+export type MatchSuggestionStatus = 'PENDING' | 'NEEDS_INFO' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN' | (string & {});
 
 /** What `GET /match-suggestions?status=` accepts. */
-export type MatchSuggestionStatusFilter = 'PENDING' | 'NEEDS_INFO' | 'APPROVED' | 'REJECTED' | 'all';
+export type MatchSuggestionStatusFilter = 'PENDING' | 'NEEDS_INFO' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN' | 'all';
+
+/** Which of a suggestion's two reports was closed. */
+export type ReportKind = 'LOST' | 'FOUND';
+
+/**
+ * Why a suggestion was withdrawn: one of its reports was closed while it waited for a decision. `closedReason`
+ * is that report's close reason (`REUNITED`, `DECEASED`, `WITHDRAWN_BY_OWNER`, …). Seen by coordinators only.
+ */
+export type Withdrawal = {
+  at: string;
+  closedReport: ReportKind;
+  closedReason: string | null;
+};
 
 export type DecisionOutcome = 'APPROVED' | 'REJECTED' | 'NEEDS_INFO';
 
@@ -83,11 +96,13 @@ export type MatchSuggestion = {
   introduction: MatchIntroduction | null;
   /** Questions asked of either side, oldest first. */
   infoRequests: InfoRequest[];
+  /** Set only when the status is WITHDRAWN. */
+  withdrawal: Withdrawal | null;
 };
 
 /**
  * One line of a suggestion's record. Actions seen so far: `decision.recorded`, `introduction.created`,
- * `info_request.created`, `info_request.answered`.
+ * `info_request.created`, `info_request.answered`, `suggestion.withdrawn`.
  */
 export type AuditEntry = {
   id: string;

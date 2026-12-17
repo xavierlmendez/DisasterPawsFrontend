@@ -8,7 +8,7 @@ import { animalKindLabel } from '@/components/report/kinds';
 import { DecisionPanel } from './DecisionPanel';
 import { DecisionRecord, type RecordLoad } from './DecisionRecord';
 import { InfoRequestList } from './InfoRequestList';
-import { hasNewAnswer, isWaiting, resultHeading } from './outcomes';
+import { CLOSED_WHILE_DECIDING, hasNewAnswer, isWaiting, resultHeading, withdrawalLine } from './outcomes';
 
 type Props = {
   suggestion: MatchSuggestion;
@@ -19,6 +19,10 @@ type Props = {
   onRetryQuestions: () => void;
   /** The suggestion no longer exists (404). The list reloads and says so. */
   onGone: (id: string) => void;
+  /** A decision on it was refused because a report was closed. The queue reloads. */
+  onReportClosed: (id: string) => void;
+  /** A decision on it was refused that way on this page: the card keeps saying so after the reload moves it. */
+  closedWhileDeciding: boolean;
 };
 
 /** The suggestion part of a detail answer, without its decisions and record. */
@@ -30,7 +34,15 @@ function toSuggestion({ decisions: _decisions, audit: _audit, ...rest }: MatchSu
  * One match suggestion. A decision changes the card in place: it keeps its own copy of the suggestion
  * until the list is reloaded and hands it a newer one.
  */
-export function SuggestionCard({ suggestion: fromList, coordinator, questions, onRetryQuestions, onGone }: Props) {
+export function SuggestionCard({
+  suggestion: fromList,
+  coordinator,
+  questions,
+  onRetryQuestions,
+  onGone,
+  onReportClosed,
+  closedWhileDeciding,
+}: Props) {
   const [listCopy, setListCopy] = useState(fromList);
   const [suggestion, setSuggestion] = useState(fromList);
   const [record, setRecord] = useState<RecordLoad | null>(null);
@@ -89,6 +101,13 @@ export function SuggestionCard({ suggestion: fromList, coordinator, questions, o
     }));
     setFocusResult(true);
     void loadRecord();
+  }
+
+  function handleReportClosed() {
+    setNotice(null);
+    // Off the waiting list at once; the reload brings why it was withdrawn and moves it to "Withdrawn".
+    setSuggestion((s) => ({ ...s, status: 'WITHDRAWN' }));
+    onReportClosed(id);
   }
 
   function handleConflict(status: string | null) {
@@ -167,18 +186,30 @@ export function SuggestionCard({ suggestion: fromList, coordinator, questions, o
       ) : null}
 
       <div aria-live="polite">
+        {closedWhileDeciding ? (
+          <p className="rounded-lg border border-warning bg-warning-tint p-3 text-base text-warning">
+            {CLOSED_WHILE_DECIDING}
+          </p>
+        ) : null}
         {notice ? (
           <p className="rounded-lg border border-warning bg-warning-tint p-3 text-base text-warning">{notice}</p>
         ) : null}
       </div>
 
-      {suggestion.latestDecision ? <DecisionResult suggestion={suggestion} /> : null}
+      {/* A withdrawn suggestion was never decided, or was still waiting on more: it shows why it left the queue
+          instead of its last decision. Its record below still has every decision. */}
+      {suggestion.status === 'WITHDRAWN' ? (
+        <WithdrawalResult suggestion={suggestion} />
+      ) : suggestion.latestDecision ? (
+        <DecisionResult suggestion={suggestion} />
+      ) : null}
 
       <InfoRequestList
         suggestionId={id}
         requests={suggestion.infoRequests}
         holderKind={found.holderKind}
         questions={Array.isArray(questions) ? questions : null}
+        waiting={waiting}
       />
 
       {waiting ? (
@@ -191,6 +222,7 @@ export function SuggestionCard({ suggestion: fromList, coordinator, questions, o
           coordinator={coordinator}
           onDecided={handleDecided}
           onConflict={handleConflict}
+          onReportClosed={handleReportClosed}
           onGone={() => onGone(id)}
         />
       ) : null}
@@ -246,6 +278,23 @@ function DecisionResult({ suggestion }: { suggestion: MatchSuggestion }) {
       ) : null}
       {decision.outcome === 'APPROVED' && intro?.holderNotifiedAt ? (
         <p className="text-sm text-muted">The finder was told on {formatDateTime(intro.holderNotifiedAt)}.</p>
+      ) : null}
+    </section>
+  );
+}
+
+/** "Withdrawn: the pet is home" and so on, and when. No buttons: a withdrawn suggestion cannot be decided. */
+function WithdrawalResult({ suggestion }: { suggestion: MatchSuggestion }) {
+  const withdrawal = suggestion.withdrawal;
+  return (
+    <section aria-labelledby={`result-${suggestion.id}`} className="flex flex-col gap-1 rounded-lg border border-line bg-bg p-3">
+      <h4 id={`result-${suggestion.id}`} tabIndex={-1} className="text-base font-semibold text-ink">
+        {withdrawalLine(withdrawal)}
+      </h4>
+      {withdrawal ? (
+        <p className="text-sm text-muted">
+          <time dateTime={withdrawal.at}>{formatDateTime(withdrawal.at)}</time>
+        </p>
       ) : null}
     </section>
   );

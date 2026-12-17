@@ -36,9 +36,15 @@ function decidedAt(s: MatchSuggestion): number {
   return Number.isNaN(time) ? 0 : time;
 }
 
+/** Newest withdrawal first; one without a recorded withdrawal falls back to when it was made. */
+function withdrawnAt(s: MatchSuggestion): number {
+  const time = new Date(s.withdrawal?.at ?? s.createdAt).getTime();
+  return Number.isNaN(time) ? 0 : time;
+}
+
 /**
- * The coordinator's queue: "Your name", then the suggestions waiting for a decision and the ones decided.
- * Both lists come from one `status=all` request, split here.
+ * The coordinator's queue: "Your name", then the suggestions waiting for a decision, the ones decided and the
+ * ones withdrawn. All three lists come from one `status=all` request, split here.
  */
 export function MatchQueue() {
   const [name, setName] = useState('');
@@ -87,6 +93,18 @@ export function MatchQueue() {
     void fetchQuestions();
   }, [fetchQuestions]);
 
+  // Suggestions whose decision was refused on this page because a report was closed. Their cards keep
+  // saying so after the reload moves them to "Withdrawn".
+  const [closedWhileDeciding, setClosedWhileDeciding] = useState<ReadonlySet<string>>(new Set());
+
+  const handleReportClosed = useCallback(
+    (id: string) => {
+      setClosedWhileDeciding((ids) => new Set(ids).add(id));
+      void fetchSuggestions();
+    },
+    [fetchSuggestions],
+  );
+
   const handleGone = useCallback(
     (id: string) => {
       setNotice('This match suggestion no longer exists. It has been taken off the list.');
@@ -99,11 +117,14 @@ export function MatchQueue() {
   const coordinator = name.trim();
   const suggestions = load.state === 'ok' ? load.suggestions : [];
   const waiting = suggestions.filter((s) => isWaiting(s.status));
-  // A withdrawn suggestion was never decided: its lost report was closed by the owner. It is in neither
-  // list, so nothing here invites anyone to contact that owner.
   const decided = suggestions
     .filter((s) => !isWaiting(s.status) && s.status !== 'WITHDRAWN')
     .sort((a, b) => decidedAt(b) - decidedAt(a));
+  // A withdrawn suggestion was never decided: one of its reports was closed while it waited. It has its own
+  // list, with no buttons, so nothing here invites anyone to contact that owner or holder.
+  const withdrawn = suggestions
+    .filter((s) => s.status === 'WITHDRAWN')
+    .sort((a, b) => withdrawnAt(b) - withdrawnAt(a));
 
   return (
     <div className="flex flex-col gap-6">
@@ -173,6 +194,8 @@ export function MatchQueue() {
         questions={questions}
         onRetryQuestions={() => void fetchQuestions()}
         onGone={handleGone}
+        onReportClosed={handleReportClosed}
+        closedWhileDeciding={closedWhileDeciding}
       />
       <SuggestionList
         id="decided"
@@ -184,6 +207,21 @@ export function MatchQueue() {
         questions={questions}
         onRetryQuestions={() => void fetchQuestions()}
         onGone={handleGone}
+        onReportClosed={handleReportClosed}
+        closedWhileDeciding={closedWhileDeciding}
+      />
+      <SuggestionList
+        id="withdrawn"
+        title="Withdrawn"
+        load={load}
+        suggestions={withdrawn}
+        empty="No match suggestions have been withdrawn."
+        coordinator={coordinator}
+        questions={questions}
+        onRetryQuestions={() => void fetchQuestions()}
+        onGone={handleGone}
+        onReportClosed={handleReportClosed}
+        closedWhileDeciding={closedWhileDeciding}
       />
     </div>
   );
@@ -199,10 +237,24 @@ type ListProps = {
   questions: SetQuestion[] | null | 'failed';
   onRetryQuestions: () => void;
   onGone: (id: string) => void;
+  onReportClosed: (id: string) => void;
+  closedWhileDeciding: ReadonlySet<string>;
 };
 
-/** One headed list. Loading and could-not-load are shown once, above both lists. */
-function SuggestionList({ id, title, load, suggestions, empty, coordinator, questions, onRetryQuestions, onGone }: ListProps) {
+/** One headed list. Loading and could-not-load are shown once, above the lists. */
+function SuggestionList({
+  id,
+  title,
+  load,
+  suggestions,
+  empty,
+  coordinator,
+  questions,
+  onRetryQuestions,
+  onGone,
+  onReportClosed,
+  closedWhileDeciding,
+}: ListProps) {
   const headingId = `${id}-heading`;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
@@ -222,6 +274,8 @@ function SuggestionList({ id, title, load, suggestions, empty, coordinator, ques
                 questions={questions}
                 onRetryQuestions={onRetryQuestions}
                 onGone={onGone}
+                onReportClosed={onReportClosed}
+                closedWhileDeciding={closedWhileDeciding.has(s.id)}
               />
             </li>
           ))}

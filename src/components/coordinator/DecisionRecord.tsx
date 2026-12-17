@@ -1,7 +1,7 @@
 import type { HolderKind } from '@/lib/types/found-report';
 import type { AuditEntry } from '@/lib/types/match-suggestion';
 import { formatDateTime } from '@/components/report/datetime';
-import { capitalise, outcomeVerb, sideName } from './outcomes';
+import { capitalise, outcomeVerb, sideName, withdrawalLine } from './outcomes';
 
 export type RecordLoad = { state: 'loading' } | { state: 'ok'; audit: AuditEntry[] } | { state: 'failed' };
 
@@ -39,6 +39,14 @@ export function describeAuditEntry(entry: AuditEntry, holderKind: HolderKind): s
     return verb ? `${entry.actor} recorded a decision: ${verb}` : `${entry.actor} recorded a decision`;
   }
   if (entry.action === 'introduction.created') return 'An introduction was created';
+  if (entry.action === 'suggestion.withdrawn') {
+    // Day 7's entries have no closedReport: only a lost report's close withdrew anything then.
+    const d = (entry.detail ?? {}) as { closedReport?: unknown; closedReason?: unknown };
+    return withdrawalLine({
+      closedReport: d.closedReport === 'FOUND' ? 'FOUND' : 'LOST',
+      closedReason: typeof d.closedReason === 'string' ? d.closedReason : null,
+    });
+  }
   return entry.action;
 }
 
