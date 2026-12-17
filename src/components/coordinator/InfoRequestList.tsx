@@ -9,13 +9,19 @@ type Props = {
   holderKind: HolderKind;
   /** The set questions, for the exact sentence each person read. Null until they have loaded. */
   questions: SetQuestion[] | null;
+  /**
+   * Whether the suggestion is still waiting for a decision. Once it is decided or withdrawn, an unanswered
+   * question leaves the person's page and can no longer be answered, so the card must not say "yet".
+   */
+  waiting: boolean;
 };
 
 /**
  * The questions asked on one suggestion, oldest first: who was asked, what they read, how long ago, and the
- * answer or "No answer yet". The answer is the person's own text; it is shown here and nowhere else.
+ * answer, "No answer yet" while one can still come, or that none was given. The answer is the person's own
+ * text; it is shown here and nowhere else.
  */
-export function InfoRequestList({ suggestionId, requests, holderKind, questions }: Props) {
+export function InfoRequestList({ suggestionId, requests, holderKind, questions, waiting }: Props) {
   if (requests.length === 0) return null;
   const headingId = `questions-${suggestionId}`;
   return (
@@ -47,7 +53,9 @@ export function InfoRequestList({ suggestionId, requests, holderKind, questions 
                   <p className="whitespace-pre-wrap break-words text-base text-ink">{r.answer}</p>
                 </div>
               ) : (
-                <p className="text-sm font-medium text-muted">No answer yet</p>
+                <p className="text-sm font-medium text-muted">
+                  {waiting ? 'No answer yet' : 'Not answered. The question is no longer on their page.'}
+                </p>
               )}
             </li>
           );

@@ -30,6 +30,8 @@ type Props = {
   onDecided: (recorded: RecordedDecision) => void;
   /** 409: someone else already decided. */
   onConflict: (status: string | null) => void;
+  /** 409: one of the suggestion's reports was closed (or the close already withdrew it). Nothing was recorded. */
+  onReportClosed: () => void;
   /** 404: the suggestion no longer exists. */
   onGone: () => void;
 };
@@ -89,6 +91,7 @@ export function DecisionPanel({
   coordinator,
   onDecided,
   onConflict,
+  onReportClosed,
   onGone,
 }: Props) {
   const [outcome, setOutcome] = useState<DecisionOutcome | null>(null);
@@ -210,6 +213,16 @@ export function DecisionPanel({
           `${capitalise(asked)} has not answered the last question yet. Wait for the answer, or ask the other side.`,
         ],
       });
+      return;
+    }
+    if (result.type === 'report_closed' || (result.type === 'conflict' && result.status === 'WITHDRAWN')) {
+      // The suggestion cannot be decided any more; what was chosen and typed here goes with it.
+      setOutcome(null);
+      setNote('');
+      setAskSide(null);
+      setQuestion(null);
+      setErrors(noErrors);
+      onReportClosed();
       return;
     }
     if (result.type === 'conflict') {
